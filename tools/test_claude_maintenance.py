@@ -62,6 +62,23 @@ class AdapterTests(unittest.TestCase):
                          {'include_opencodex_requests', 'request_window'})
         self.assertEqual(environment['inputSchema']['required'], [])
 
+    def test_active_endpoint_file_overrides_the_legacy_default_port(self):
+        endpoint = self.token.with_name('control-endpoint.json')
+        endpoint.write_text(json.dumps({'host': '127.0.0.1', 'port': 49173, 'dynamic': True}))
+        self.assertEqual(self.tools._active_control_url(), 'http://127.0.0.1:49173')
+
+    def test_invalid_active_endpoint_file_is_rejected(self):
+        endpoint = self.token.with_name('control-endpoint.json')
+        endpoint.write_text(json.dumps({'host': '0.0.0.0', 'port': 49173, 'dynamic': True}))
+        with self.assertRaisesRegex(ToolError, 'control endpoint file'):
+            self.tools._active_control_url()
+
+    def test_fixed_custom_control_port_ignores_dynamic_default_endpoint(self):
+        endpoint = self.token.with_name('control-endpoint.json')
+        endpoint.write_text(json.dumps({'host': '127.0.0.1', 'port': 49173, 'dynamic': True}))
+        tools = MaintenanceTools('http://127.0.0.1:9012', self.token, home=self.root)
+        self.assertEqual(tools._active_control_url(), 'http://127.0.0.1:9012')
+
     def test_opencodex_status_without_registered_owner_is_read_only(self):
         with patch('tools.claude_maintenance.subprocess.run') as run:
             result = self.call('opencodex_service_status')['result']['structuredContent']

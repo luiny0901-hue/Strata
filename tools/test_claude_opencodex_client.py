@@ -614,6 +614,19 @@ class SharedClaudeTests(unittest.TestCase):
 
         settings['effortLevel'] = 'xhigh'
         settings_path.write_text(json.dumps(settings), encoding='utf-8')
+        persisted = self.diagnose_shared()
+        self.assertEqual(persisted['effort_level']['status'], 'configured')
+        self.assertTrue(persisted['ready'])
+
+        settings['effortLevel'] = 'max'
+        settings_path.write_text(json.dumps(settings), encoding='utf-8')
+        route_default = self.diagnose_shared()
+        self.assertEqual(route_default['effort_level']['status'], 'gateway_default_only')
+        self.assertTrue(route_default['ready'])
+        self.assertIn('route default effort', route_default['effort_level']['scope'])
+
+        settings['effortLevel'] = 'ultra'
+        settings_path.write_text(json.dumps(settings), encoding='utf-8')
         invalid = self.diagnose_shared()
         self.assertEqual(invalid['effort_level']['status'], 'invalid')
         self.assertTrue(invalid['ready'])

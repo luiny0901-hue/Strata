@@ -1361,13 +1361,24 @@ def diagnose(home):
         'runtime_status': 'not_verified',
         'scope': 'Saved default for new Desktop Code sessions only; a previously selected folder mode and the current session mode are not observed.'}
     saved_effort = settings.get('effortLevel')
+    # Claude Code's own settings schema persists low..xhigh and clamps anything above
+    # maxEffortLevel; a higher Strata default still reaches the engine as the route's
+    # default reasoning effort, so report it separately instead of as an invalid value.
+    persisted_efforts = ('low', 'medium', 'high', 'xhigh')
+    if saved_effort is None:
+        effort_status = 'missing'
+    elif isinstance(saved_effort, str) and saved_effort in persisted_efforts:
+        effort_status = 'configured'
+    elif saved_effort == 'max':
+        effort_status = 'gateway_default_only'
+    else:
+        effort_status = 'invalid'
     effort_level = {
         'saved_default': saved_effort if isinstance(saved_effort, str) else None,
-        'status': ('configured' if isinstance(saved_effort, str)
-                   and saved_effort in {'low', 'medium', 'high'}
-                   else 'missing' if saved_effort is None else 'invalid'),
+        'status': effort_status,
         'runtime_status': 'not_verified',
-        'scope': 'Saved Claude Code default only; the current Desktop session and per-request reasoning level are not observed.'}
+        'scope': ('Saved Claude Code default only; the current Desktop session and per-request reasoning level are not observed. '
+                  'Claude Code persists low, medium, high or xhigh; max applies as the OpenCodex route default effort.')}
     configured = env.get('CLAUDE_CODE_MAX_CONTEXT_TOKENS', '')
     configured = int(configured) if isinstance(configured, str) and configured.isascii() and configured.isdecimal() else 0
     model_window = min(configured, context) if configured else context

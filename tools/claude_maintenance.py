@@ -40,6 +40,7 @@ class MaintenanceTools:
             raise ValueError('Supervisor control must be a loopback HTTP origin')
         self.control_url = control_url.rstrip('/')
         self.token_file = Path(token_file)
+        self.control_endpoint_file = self.token_file.with_name('control-endpoint.json')
         self.home = home or Path.home()
         self.local = threading.local()
         self.opener = build_opener(NoRedirect())
@@ -90,7 +91,7 @@ class MaintenanceTools:
         token = self.token_file.read_text(encoding='utf-8-sig').strip()
         if not re.fullmatch('[a-f0-9]{64}', token):
             raise ToolError('Invalid existing supervisor token file; no request was sent')
-        request = Request(self.control_url+route, data=json.dumps(body).encode('utf-8'),
+        request = Request(self._active_control_url()+route, data=json.dumps(body).encode('utf-8'),
             headers={'Authorization': 'Bearer '+token, 'Content-Type': 'application/json'})
         try:
             with self.opener.open(request, timeout=20 if route == '/desktop/restart' else 5) as response:
@@ -103,6 +104,28 @@ class MaintenanceTools:
         if len(raw) > 256*1024:
             raise ToolError('Supervisor response exceeded 256 KiB; inspect original receipt')
         return json.loads(raw)
+
+    def _active_control_url(self):
+        """Follow the supervisor's dynamic control port when the caller kept the default 8768."""
+        try:
+            if urlsplit(self.control_url).port != 8768:
+                return self.control_url
+        except ValueError:
+            return self.control_url
+        try:
+            endpoint = json.loads(self.control_endpoint_file.read_text(encoding='utf-8'))
+        except FileNotFoundError:
+            return self.control_url
+        except (OSError, ValueError, UnicodeError):
+            raise ToolError('Invalid supervisor control endpoint file; inspect the saved supervisor state') from None
+        if not isinstance(endpoint, dict):
+            raise ToolError('Invalid supervisor control endpoint file; inspect the saved supervisor state')
+        if endpoint.get('dynamic') is not True:
+            return self.control_url
+        if (endpoint.get('host') != '127.0.0.1' or type(endpoint.get('port')) is not int
+                or not 1 <= endpoint['port'] <= 65535):
+            raise ToolError('Invalid supervisor control endpoint file; inspect the saved supervisor state')
+        return f"http://127.0.0.1:{endpoint['port']}"
 
     def call(self, name, args):
         definition = next((d for d in self.defs() if d['name'] == name), None)

@@ -87,9 +87,26 @@ def runtime_metadata(home, *, server_url=None, api_key_file=None, expected_model
         if not isinstance(value, dict):
             raise ValueError('서버 정보는 JSON 객체여야 합니다.')
         return value
-    gateway = read(base+'/healthz', {'Authorization': 'Bearer opencodex-proxy'})
-    if gateway.get('status') != 'ok' or 'opencodex' not in str(gateway.get('service', '')).lower():
-        raise ValueError('OpenCodex 상태를 확인할 수 없습니다.')
+    # A split-bind gateway answers /v1 on loopback while /healthz follows the configured
+    # hostname, so ask the client owner for every identity origin before giving up. The
+    # caller's own base stays last, and a healthy gateway is still read exactly once.
+    try:
+        identities = shared.identity_probe_origins(base, home)
+    except (AttributeError, OSError, ValueError):
+        identities = [(base, None)]
+    gateway, failure = None, None
+    for probe, _pid in list(dict.fromkeys(identities)) or [(base, None)]:
+        try:
+            candidate = read(probe+'/healthz', {'Authorization': 'Bearer opencodex-proxy'})
+        except (HTTPError, OSError, ValueError) as exc:
+            failure = exc
+            continue
+        if (candidate.get('status') == 'ok'
+                and 'opencodex' in str(candidate.get('service', '')).lower()):
+            gateway = candidate
+            break
+    if gateway is None:
+        raise ValueError('OpenCodex 상태를 확인할 수 없습니다.') from failure
     health = read(origin+'/health', headers)
     model, context = health.get('model'), health.get('max_context')
     if (health.get('status') != 'ok' or health.get('loaded') is not True
@@ -426,7 +443,9 @@ def _codex_guide():
         +scope_policy(root)+'\n\n'+coding_policy(root)+'\n\n'+evidence_policy(root)+'\n\n'+validation_policy(root)+'\n\n'+progress_policy(root)+'\n\n'+
         '## 실행·검증·완료\n\n'+CLIENT_EXECUTION+'\n- '+SHARED_PLANNING+'\n\n'+
         'GUI·역분석이 필요할 때만 agent-tools.search_tools로 필요한 하위 도구를 찾고 반환된 정확한 이름·스키마로 호출한다. '
+        '지금 작업에 필요한 MCP만 그렇게 붙이고 쓰지 않는 서버는 기동하지 않으며, 웹검색 결과는 count로 필요한 개수만 받아 컨텍스트에 남긴다. '
         '웹 검색은 CUA·REA 하위 검색이 아니라 별도 MCP agent-tools.web_search를 사용한다. '
+        '이 PC에서는 설정으로 내장 웹검색을 꺼 두어 코덱스·챗지피티 데스크톱의 hosted 검색 도구가 요청에 실리지 않는다(web_search = "disabled"). '
         '이 환경은 구독 없이 사용하는 것을 전제로 하므로, 요금제에 의존하는 hosted 내장 검색을 웹검색 기본이나 '
         'MCP 실패 후 대체 경로로 선택하지 않는다. MCP 실패 시 다른 경로는 허용된 공식 HTTP 조회뿐이고, 없으면 미확인으로 남긴다. '
         'GUI 화면 조작은 항상 agent-tools를 통해 얻는 CUA로 수행하고 클라이언트가 내장한 Computer Use 도구는 사용하지 않는다. '

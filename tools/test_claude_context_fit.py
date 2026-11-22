@@ -39,7 +39,7 @@ class ClaudeContextFitTests(unittest.TestCase):
                 self.assertEqual(profile.get('effort_position'), 'end')
                 args = profile['args']
                 self.assertEqual(args[args.index('--max-context')+1], '262144')
-                self.assertEqual(args[args.index('--vram-reserve-mib')+1], '768')
+                self.assertEqual(args[args.index('--vram-reserve-mib')+1], '1216')
 
     def test_rendered_profiles_keep_the_output_headroom_policy(self):
         with tempfile.TemporaryDirectory() as directory:
