@@ -278,3 +278,11 @@ SF·미스터리·역사·호러·로맨스·우화 생성물을 실제 스트�
 - 검사: `python -m tools.test_claude_code_guidance`(36)·`tools.test_engine_project_guidance`(7)·`tools.test_claude_opencodex_client`(84)·`tools.test_strata_client_settings`(25) 전부 통과(이 저장소 venv, `-X utf8`). 훅의 SessionStart 실측 주입은 3,129자에서 1,690자로, 생성 CLAUDE.md는 69,720에서 60,802바이트로 줄었다.
 - 적용: 전체 `setup`은 설치된 OpenCodex가 `/healthz`(인증 포함)에서 404를 반환해 진행하지 못했다(컨텍스트 조회용 health에만 쓰이는 경로). 생성물은 setup과 같은 `managed_guidance()`로 재생성하되, 이전 HEAD 생성물과 설치본의 내용 대조(차 없음 확인) 후에만 덮어쓰고 state 해시를 새 파일에 맞춰 갱신했다(기존 해시는 이전 대역외 변경으로 낡아 있었다). 파일은 LF로 저장하고 6종 모두 해시 일치를 확인했다.
 - 미검증: 새 세션의 보고 문체에서 스밈이 실제로 줄는지는 실제 새 세션으로 확인해야 한다. Codex 가이드(`~/.codex`) 재동기는 `/healthz` 문제가 풀려 전체 setup이 가능해질 때까지 밀린다. 전체 setup/doctor의 health 경로 적응은 별도 작업으로 남긴다.
+
+## 2026-11-22 코덱스·챗지피티 경로의 응답 언어와 존댓말 기준 보강
+
+- 사용자 보고: 스트라타→오픈코덱스→챗지피티데스크탑/클로드코드데스크탑 경로에서 한국어 중간에 영어 조각이 어색하게 섞일 때가 있다. 주입 지점 확인 결과 클로드 경로는 `settings.json`의 `language: korean`(영문 지시), 생성 CLAUDE.md `## 언어` 절, SessionStart 재강조의 3겹이고, 코덱스 경로는 `~/.codex/AGENTS.md` 관리 블록의 요약 문단 한 개뿐이라 "대답은 기본 한국어"가 명시되어 있지 않았으며 그 파일 첫 줄의 반말 페르소나 문장이 존댓말 흔들림 후보였다.
+- 실검(운영 Q4_K_XL, 8080): 같은 영문 도구 로그 상황을 지시문 없음/`## 언어` 절/요약 문단 조건으로 짧은 문맥 3조건×3회와 3~4k 토큰 영어 컨텍스트 2조건×3회로 보낸 결과 표본 전부 중간 영어 혼입이 없었고, 지시문 없음 조건에서만 존댓말·명령형·"-다"체가 흔들렸다. 지침은 섞임의 원인보다 문체 안정 쪽으로 작동한다고 판단했으며, 수십만 토큰 장문 세션의 섞임은 미재현(미검증)으로 남긴다.
+- 변경: `language_reminder()` 첫 문장을 "사용자에게 보내는 대답과 진행·완료 설명은 기본 한국어이며 자연스러운 존댓말을 기준으로 한다"로 넓히고 같은 문장을 검사에 고정했다. `~/.codex/AGENTS.md`의 관리 블록 밖 첫 부분에 페르소나 문장과 무관한 존댓말 기준 문장 한 줄을 추가했다. 클로드 경로의 `## 언어` 절과 훅은 그대로 둔다.
+- 검사와 적용: `py -B -X utf8 -m unittest tools.test_claude_code_guidance tools.test_strata_client_settings -q` 62개 통과. `py -B -X utf8 tools/strata_client_settings.py --codex-only`로 재적용(변경 2개, 백업 `~/.codex/backups/strata-opencodex-20261122T073540547814Z`), `--check` 종료 코드 0·`codex_guidance_status=current`. 반영은 새로 시작하는 코덱스·챗지피티 세션부터다.
+- 범위: AGENTS.md는 코덱스 모드만 읽으며 일반 챗지피티 채팅 모드 적용 여부는 종전 기록대로 아니다. 섞임 감소 체감은 새 실제 세션 확인이 필요하고, 작업 트리 변경은 아직 커밋하지 않았다.

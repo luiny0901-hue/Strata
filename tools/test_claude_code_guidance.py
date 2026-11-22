@@ -103,6 +103,7 @@ class ProfessionalGuidanceTests(unittest.TestCase):
     def test_progress_stays_korean_after_handling_english_material(self):
         from tools.strata_client_settings import _codex_guide
         reminder = policy.language_reminder()
+        self.assertIn('사용자에게 보내는 대답과 진행·완료 설명은 기본 한국어이며 자연스러운 존댓말을 기준으로 한다', reminder)
         self.assertIn('영어 문서·로그·검색 결과를 읽거나 처리한 직후에도', reminder)
         self.assertIn('새 진행·백그라운드 대기 안내까지 모든 사용자 표시 문장은 한국어로 시작하고', reminder)
         self.assertIn('다음 문장부터 바로 한국어로 돌아온다', reminder)

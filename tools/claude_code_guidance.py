@@ -175,7 +175,7 @@ def managed_guidance(profile, root=ROOT, *, lazy_cua_rea=False):
 
 def language_reminder(root=ROOT):
     guide = (root/'examples/claude/KOREAN_INSTRUCTIONS.md').as_posix()
-    return ('진행·완료 설명은 기본 한국어다. 영어 문서·로그·검색 결과를 읽거나 처리한 직후에도 '
+    return ('사용자에게 보내는 대답과 진행·완료 설명은 기본 한국어이며 자연스러운 존댓말을 기준으로 한다. 영어 문서·로그·검색 결과를 읽거나 처리한 직후에도 '
             '새 진행·백그라운드 대기 안내까지 모든 사용자 표시 문장은 한국어로 시작하고, 중간에 영어로 썼으면 다음 문장부터 바로 한국어로 돌아온다. '
             '뜻이 분명한 통용 한국어에 영문 동사·괄호 영문 풀이를 '
             '덧붙이지 않는다. 영문 질문·로그만으로 영어로 바꾸지 않는다. 사용자가 명시한 다른 응답/산출물 언어, '
