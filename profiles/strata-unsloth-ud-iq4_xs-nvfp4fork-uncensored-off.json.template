@@ -40,7 +40,15 @@
     "--cvec-mode",
     "project",
     "--cvec-dir",
-    "per-layer"
+    "per-layer",
+    "--conversation-cache-mib",
+    "16384",
+    "--conversation-cache-slots",
+    "2",
+    "--conversation-cache-min-free-mib",
+    "4096",
+    "--conversation-cache-min-tokens",
+    "16384"
   ],
   "cwd": "@FORK_ROOT@",
   "tokenizer": "@PACK_ROOT@\\tokenizer",
@@ -70,7 +78,9 @@
   },
   "anthropic_thinking": "on_request",
   "reasoning_budget_tokens": 8192,
-  "anthropic_effort_budgets": {"low": 3072, "medium": 4096, "high": 8192, "xhigh": 16384, "max": 32768},
   "reasoning_close_retry": true,
-  "effort_position": "end"
+  "effort_position": "end",
+  "anthropic_response_guard": false,
+  "ban_cjk_tokens": true,
+  "anthropic_effort_budgets": {"low": 3072, "medium": 4096, "high": 8192, "xhigh": 16384, "max": 32768}
 }

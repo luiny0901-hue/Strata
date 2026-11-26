@@ -179,7 +179,7 @@ def validate_templates(repository_root: Path) -> list[str]:
         profile = json.loads(_template_path(repository_root, mode).read_text(encoding="utf-8"))
         args = profile.get("args", [])
         assert profile.get("uncensored") is expected, f"{mode}: incorrect uncensored default"
-        assert bool(profile.get("ban_cjk_tokens")) is (mode == "on"), f"{mode}: wrong CJK ban default"
+        assert bool(profile.get("ban_cjk_tokens")) is True, f"{mode}: wrong CJK ban default"
         assert profile.get("model_name") == MODEL_KEY, f"{mode}: wrong model id"
         assert profile.get("port") == 8080 and profile.get("gpu") == 1, f"{mode}: wrong endpoint/GPU"
         assert profile.get("sampling") == {"temperature": 1.0, "top_p": 0.95, "top_k": 20,
@@ -221,16 +221,15 @@ def validate_templates(repository_root: Path) -> list[str]:
         # (snapshot ~7.4 GiB) permanently refused parking against the old floor with only ~15 GiB
         # free, so every turn cold-read ~460K tokens (~190 s); at 4,096 admission passes again.
         # The engine default is 2,560; this floor only gates parks and session files, never decode.
+        # Both templates carry the whole cache block identically since 2026-11-26: the one intended
+        # difference between the launchers is the uncensoring itself (user rule), checked below.
         for option, expected_cache in (
             ("--conversation-cache-mib", "16384"),
             ("--conversation-cache-slots", "2"),
             ("--conversation-cache-min-free-mib", "4096"),
             ("--conversation-cache-min-tokens", "16384"),
         ):
-            if mode == "on":
-                assert args.count(option) == 1 and args[args.index(option) + 1] == expected_cache, f"{mode}: wrong {option}"
-            else:
-                assert option not in args, f"{mode}: unmeasured conversation cache"
+            assert args.count(option) == 1 and args[args.index(option) + 1] == expected_cache, f"{mode}: wrong {option}"
         assert "--control-vector-scaled" in args, f"{mode}: missing control vector"
         assert args[args.index("--control-vector-layer-range") + 1 :][:2] == ["8", "33"]
         assert profile.get("vision", {}).get("gpu") is False, f"{mode}: vision should use CPU"
@@ -239,6 +238,11 @@ def validate_templates(repository_root: Path) -> list[str]:
         for token in ("@STRATA_ROOT@", "@STRATA_DATA_ROOT@", "@FORK_ROOT@", "@MODEL_ROOT@", "@PACK_ROOT@"):
             assert token in serialized, f"{mode}: expected token missing: {token}"
         results.append(f"PASS template={mode} uncensored={str(expected).lower()} context=262144")
+    on_profile = json.loads(_template_path(repository_root, "on").read_text(encoding="utf-8"))
+    off_profile = json.loads(_template_path(repository_root, "off").read_text(encoding="utf-8"))
+    differing = {key for key in set(on_profile) | set(off_profile) if on_profile.get(key) != off_profile.get(key)}
+    assert differing == {"uncensored", "log"}, f"on/off templates differ beyond the uncensoring: {sorted(differing)}"
+    assert on_profile["log"].replace("-on.log", "-off.log") == off_profile["log"], "on/off log names must mirror each other"
     return results
 
 

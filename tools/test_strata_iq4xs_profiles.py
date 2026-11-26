@@ -268,11 +268,8 @@ class ProfileTemplateTests(unittest.TestCase):
                                       ("--conversation-cache-slots", "2"),
                                       ("--conversation-cache-min-free-mib", "4096"),
                                       ("--conversation-cache-min-tokens", "16384")):
-                    if mode == "on":
-                        self.assertEqual(profile["args"].count(option), 1)
-                        self.assertEqual(profile["args"][profile["args"].index(option) + 1], value)
-                    else:
-                        self.assertNotIn(option, profile["args"])
+                    self.assertEqual(profile["args"].count(option), 1)
+                    self.assertEqual(profile["args"][profile["args"].index(option) + 1], value)
                 self.assertIn("--ple-gguf", profile["args"])
                 self.assertTrue(profile["args"][profile["args"].index("--native") + 1].endswith("-00001-of-00004.gguf"))
                 self.assertTrue(profile["args"][profile["args"].index("--ple-gguf") + 1].endswith("-00004-of-00004.gguf"))
