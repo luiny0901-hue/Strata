@@ -46,7 +46,7 @@
     "--conversation-cache-slots",
     "2",
     "--conversation-cache-min-free-mib",
-    "4096",
+    "2048",
     "--conversation-cache-min-tokens",
     "16384"
   ],

@@ -221,12 +221,15 @@ def validate_templates(repository_root: Path) -> list[str]:
         # (snapshot ~7.4 GiB) permanently refused parking against the old floor with only ~15 GiB
         # free, so every turn cold-read ~460K tokens (~190 s); at 4,096 admission passes again.
         # The engine default is 2,560; this floor only gates parks and session files, never decode.
+        # Lowered again to 2,048 on 2026-11-27: at a 926K conversation (snapshot ~14.3 GiB) the
+        # 4,096 floor missed admission by about 200 MiB twice while free RAM swung between ~5 and
+        # ~18 GiB; a refusal is only a cold read, so the smaller guard wins on this 128 GiB box.
         # Both templates carry the whole cache block identically since 2026-11-26: the one intended
         # difference between the launchers is the uncensoring itself (user rule), checked below.
         for option, expected_cache in (
             ("--conversation-cache-mib", "16384"),
             ("--conversation-cache-slots", "2"),
-            ("--conversation-cache-min-free-mib", "4096"),
+            ("--conversation-cache-min-free-mib", "2048"),
             ("--conversation-cache-min-tokens", "16384"),
         ):
             assert args.count(option) == 1 and args[args.index(option) + 1] == expected_cache, f"{mode}: wrong {option}"

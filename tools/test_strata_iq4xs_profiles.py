@@ -266,7 +266,7 @@ class ProfileTemplateTests(unittest.TestCase):
                 self.assertEqual(profile["args"][profile["args"].index("--prefill") + 1], "auto:16384")
                 for option, value in (("--conversation-cache-mib", "16384"),
                                       ("--conversation-cache-slots", "2"),
-                                      ("--conversation-cache-min-free-mib", "4096"),
+                                      ("--conversation-cache-min-free-mib", "2048"),
                                       ("--conversation-cache-min-tokens", "16384")):
                     self.assertEqual(profile["args"].count(option), 1)
                     self.assertEqual(profile["args"][profile["args"].index(option) + 1], value)
