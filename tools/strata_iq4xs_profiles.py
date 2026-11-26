@@ -204,10 +204,27 @@ def validate_templates(repository_root: Path) -> list[str]:
         # Measured details: docs/STRATA_1M_CONTEXT_KO.md.
         assert args[args.index("--vram-reserve-mib") + 1] == "1216"
         assert args[args.index("--prefill") + 1] == "auto:16384"
+        # Measured 2026-11-20 on the 2x RTX 3090 / 128 GiB rig (bench q4-ccache-long-20261120, arms
+        # C8192-base and C16384, both production-equivalent engine argv). A parked conversation costs
+        # 15.4 MiB per 1,000 tokens (943,472 tokens = 15,274,536,192 B = 14,566 MiB). At 8,192 such a
+        # conversation cannot be parked at all - the engine logs "skip parking (snapshot 14566 MiB
+        # exceeds available budget)" and the resume is a full re-read: 255.80 s against its own 256.89 s
+        # cold read. At 16,384 the same switch-away parks in 6.85 s and the resume takes 5.93 s
+        # (restored 943,467 tokens in 3.19 s), so 250 s come back per return to a long conversation,
+        # x43.3. The cap costs nothing until something is actually parked, and the min-free guard below
+        # is what stops it when RAM is short (free RAM 11.62 GiB after that park, against the 8,192 MiB
+        # floor): the refusal is a skipped park and a cold read, never a stall. 16,384 reaches about
+        # 1,041,700 tokens; a maximal 1,048,576-token conversation needs ~16.5 GiB and is still refused.
+        # Two long conversations at once need ~29.2 GiB parked plus the guard - out of reach here, so
+        # slots 2 still holds one long conversation in practice.
+        # Floor lowered 8,192 -> 4,096 on 2026-11-26: the live 1M log showed a 467K conversation
+        # (snapshot ~7.4 GiB) permanently refused parking against the old floor with only ~15 GiB
+        # free, so every turn cold-read ~460K tokens (~190 s); at 4,096 admission passes again.
+        # The engine default is 2,560; this floor only gates parks and session files, never decode.
         for option, expected_cache in (
-            ("--conversation-cache-mib", "8192"),
+            ("--conversation-cache-mib", "16384"),
             ("--conversation-cache-slots", "2"),
-            ("--conversation-cache-min-free-mib", "8192"),
+            ("--conversation-cache-min-free-mib", "4096"),
             ("--conversation-cache-min-tokens", "16384"),
         ):
             if mode == "on":

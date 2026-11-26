@@ -42,11 +42,11 @@
     "--cvec-dir",
     "per-layer",
     "--conversation-cache-mib",
-    "8192",
+    "16384",
     "--conversation-cache-slots",
     "2",
     "--conversation-cache-min-free-mib",
-    "8192",
+    "4096",
     "--conversation-cache-min-tokens",
     "16384"
   ],

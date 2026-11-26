@@ -264,9 +264,9 @@ class ProfileTemplateTests(unittest.TestCase):
                 self.assertEqual(profile["args"][profile["args"].index("--max-context") + 1], "262144")
                 self.assertEqual(profile["args"][profile["args"].index("--vram-reserve-mib") + 1], "1216")
                 self.assertEqual(profile["args"][profile["args"].index("--prefill") + 1], "auto:16384")
-                for option, value in (("--conversation-cache-mib", "8192"),
+                for option, value in (("--conversation-cache-mib", "16384"),
                                       ("--conversation-cache-slots", "2"),
-                                      ("--conversation-cache-min-free-mib", "8192"),
+                                      ("--conversation-cache-min-free-mib", "4096"),
                                       ("--conversation-cache-min-tokens", "16384")):
                     if mode == "on":
                         self.assertEqual(profile["args"].count(option), 1)
