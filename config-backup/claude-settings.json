@@ -1,0 +1,69 @@
+{
+  "autoUpdatesChannel": "stable",
+  "env": {
+    "ANTHROPIC_BASE_URL": "http://127.0.0.1:10100",
+    "ANTHROPIC_AUTH_TOKEN": "opencodex-proxy",
+    "ANTHROPIC_MODEL": "claude-fable-5-p07i",
+    "ANTHROPIC_SMALL_FAST_MODEL": "claude-fable-5-p07i",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-fable-5-p07i",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-fable-5-p07i",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-fable-5-p07i",
+    "CLAUDE_CODE_SUBAGENT_MODEL": "claude-fable-5-p07i",
+    "ANTHROPIC_CUSTOM_MODEL_OPTION": "claude-fable-5-p07i",
+    "ANTHROPIC_CUSTOM_MODEL_OPTION_NAME": "Strata (OpenCodex)",
+    "ANTHROPIC_CUSTOM_MODEL_OPTION_DESCRIPTION": "OpenCodex를 경유하는 로컬 Strata 모델",
+    "ANTHROPIC_CUSTOM_MODEL_OPTION_SUPPORTED_CAPABILITIES": "effort,thinking",
+    "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "1048576",
+    "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "65536",
+    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+    "CLAUDE_CODE_MAX_RETRIES": "2",
+    "API_TIMEOUT_MS": "300000",
+    "ENABLE_TOOL_SEARCH": "auto",
+    "PYTHONUTF8": "1",
+    "PYTHONIOENCODING": "utf-8",
+    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "1000000",
+    "CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT": "1",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL_SUPPORTED_CAPABILITIES": "effort,thinking",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL_SUPPORTED_CAPABILITIES": "effort,thinking",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL_SUPPORTED_CAPABILITIES": "effort,thinking",
+    "CLAUDE_CODE_USE_POWERSHELL_TOOL": "1",
+    "CLAUDE_CODE_GIT_BASH_PATH": "C:\\Program Files\\Git\\bin\\bash.exe",
+    "SEARXNG_URL": "http://127.0.0.1:8888"
+  },
+  "model": "strata/qwen3.8-flash-next-unsloth-ud-q4_k_xl",
+  "autoCompactWindow": 1000000,
+  "effortLevel": "max",
+  "maxEffortLevel": "max",
+  "alwaysThinkingEnabled": true,
+  "language": "korean",
+  "permissions": {
+    "defaultMode": "bypassPermissions",
+    "allow": [
+      "mcp__Strata_tools__search_tools",
+      "mcp__Strata_tools__call_tool",
+      "mcp__strata-maintenance__restart_status",
+      "mcp__strata-maintenance__environment_status",
+      "mcp__strata-maintenance__opencodex_service_status",
+      "mcp__strata-maintenance__desktop_restart_status",
+      "mcp__agent-tools__search_tools"
+    ],
+    "deny": [
+      "WebSearch"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact|fork",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:/Users/luiny/Strata/.venv/Scripts/python.exe\" -X utf8 \"C:/Users/luiny/Strata-opencode-session-recovery/tools/claude_opencodex_client.py\" hook",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
+  "autoCompactEnabled": true
+}

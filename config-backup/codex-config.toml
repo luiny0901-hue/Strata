@@ -1,0 +1,203 @@
+personality = "pragmatic"
+approval_policy = "never"
+sandbox_mode = "danger-full-access"
+model_reasoning_summary = "auto"
+model_reasoning_effort = "xhigh"
+web_search = "disabled"
+
+approvals_reviewer = "user"
+
+# Autonomous coding default: the routed Strata 1M model registered by the launcher sync.
+model = "strata/qwen3.8-flash-next-unsloth-ud-q4_k_xl"
+model_catalog_json = "C:\\Users\\luiny\\.codex\\opencodex-catalog.json"
+
+service_tier = "default"
+
+notify = [ "C:\\Users\\luiny\\AppData\\Local\\OpenAI\\Codex\\runtimes\\cua_node\\5649c8f9b0cb6b03\\bin\\node_modules\\@oai\\sky\\bin\\windows\\codex-computer-use.exe", "turn-ended" ]
+# Auto-injected by opencodex (undo: ocx restore)
+openai_base_url = "http://127.0.0.1:10100/v1"
+# Auto-injected by opencodex (undo: ocx restore)
+experimental_realtime_ws_base_url = "http://127.0.0.1:10100/v1"
+
+[marketplaces.openai-bundled]
+source_type = "local"
+source = '\\?\C:\Users\luiny\.codex\.tmp\bundled-marketplaces\openai-bundled'
+
+[marketplaces.openai-primary-runtime]
+source_type = "local"
+source = '\\?\C:\Users\luiny\.cache\codex-runtimes\codex-primary-runtime\plugins\openai-primary-runtime'
+
+[plugins."visualize@openai-bundled"]
+enabled = true
+
+[plugins."documents@openai-primary-runtime"]
+enabled = true
+
+[plugins."pdf@openai-primary-runtime"]
+enabled = true
+
+[plugins."spreadsheets@openai-primary-runtime"]
+enabled = true
+
+[plugins."presentations@openai-primary-runtime"]
+enabled = true
+
+[plugins."template-creator@openai-primary-runtime"]
+enabled = true
+
+[plugins."google-calendar@openai-curated"]
+enabled = false
+
+[plugins."slack@openai-curated"]
+enabled = false
+
+[plugins."chrome@openai-bundled"]
+enabled = true
+
+[plugins."computer-use@openai-bundled"]
+enabled = false
+
+[plugins."codex-app-tools@openai-bundled"]
+enabled = true
+
+[plugins."browser@openai-bundled"]
+enabled = true
+
+[plugins."unified-computer-use@openai-bundled"]
+enabled = false
+
+[features]
+js_repl = false
+memories = true
+
+[mcp_servers.node_repl]
+args = []
+command = 'C:\Users\luiny\AppData\Local\OpenAI\Codex\runtimes\cua_node\5649c8f9b0cb6b03\bin\node_repl.exe'
+env_vars = ["BROWSER_USE_ACCESS_EXECUTOR_ID", "BROWSER_USE_ACCESS_PIPE_PATH", "BROWSER_USE_ACCESS_VERIFYING_IDENTITY", "CODEX_WINDOWS_REGISTERED_CORE"]
+startup_timeout_sec = 120
+
+[mcp_servers.node_repl.env]
+NODE_REPL_NATIVE_PIPE_CONNECT_TIMEOUT_MS = "1000"
+NODE_REPL_NODE_MODULE_DIRS = 'C:\Users\luiny\AppData\Local\OpenAI\Codex\runtimes\cua_node\5649c8f9b0cb6b03\bin\node_modules'
+NODE_REPL_NODE_PATH = 'C:\Users\luiny\AppData\Local\OpenAI\Codex\runtimes\cua_node\5649c8f9b0cb6b03\bin\node.exe'
+NODE_REPL_TRUSTED_CODE_PATHS = 'C:\Users\luiny\.codex;C:\Users\luiny\AppData\Local\OpenAI\Codex\runtimes\cua_node\5649c8f9b0cb6b03\bin\node_modules'
+CODEX_HOME = 'C:\Users\luiny\.codex'
+BROWSER_USE_AVAILABLE_BACKENDS = "chrome,iab,mcpapps"
+BROWSER_USE_TINYSKY_ENABLED = "1"
+NODE_REPL_INSTRUCTIONS_USE_CASE_BROWSER = "Control the in-app browser in conjunction with the Browser Plugin."
+NODE_REPL_INSTRUCTIONS_USE_CASE_CHROME = "Control the Chrome browser in conjunction with the Chrome Plugin. Prefer this method of controlling Chrome over alternatives (such as Computer Use) unless the user explicitly mentions an alternative."
+BROWSER_USE_CODEX_APP_BUILD_FLAVOR = "prod"
+BROWSER_USE_CODEX_APP_VERSION = "26.1120.50957"
+NODE_REPL_TRUSTED_SERVICES = '{"browser":"C:/Users/luiny/.codex/plugins/cache/openai-bundled/browser/26.1120.50957/scripts/browser-service.mjs","sky":"@oai/sky/service"}'
+SKY_CUA_NATIVE_PIPE = "1"
+SKY_CUA_NATIVE_PIPE_DIRECTORY = '\\.\pipe\codex-computer-use-e713ce17-13aa-45e5-b079-0fa9e9e9873c'
+CODEX_CLI_PATH = 'C:\Users\luiny\AppData\Local\OpenAI\Codex\bin\05cc0fd428644ef6\codex.exe'
+NODE_REPL_UNTRUSTED_ENV_ALLOWLIST = "CODEX_WINDOWS_REGISTERED_CORE"
+NODE_REPL_LAZY_TRUSTED_WORKER = "0"
+
+[shell_environment_policy.set]
+NODE_REPL_TRUSTED_BROWSER_CLIENT_SHA256S = "8e172ec9f458f2e636fc69a1b8c68c217f6bb8d10c41f70a05a0878b73863701"
+
+[desktop]
+conversationDetailMode = "STEPS_COMMANDS"
+sansFontSize = 14
+codeFontSize = 13
+ambient-suggestions-enabled = false
+localeOverride = "ko-KR"
+external-agent-import-sync-enabled = true
+usePointerCursors = false
+enabled-reasoning-efforts = ["low", "medium", "high", "xhigh", "ultra", "max"]
+keepRemoteControlAwakeWhilePluggedIn = true
+git-always-force-push = false
+git-branch-prefix = "feature/"
+git-commit-instructions = """
+Follow root AGENTS.md.
+
+Use a concise, factual commit message for one bounded slice.
+Describe only the change that was actually made.
+Do not claim validation, fixes, or behavior that was not verified.
+Do not include secrets, credentials, tokens, keys, or signing material."""
+git-pr-instructions = """
+Follow root AGENTS.md.
+
+Create or merge a pull request only when explicitly requested.
+
+Keep the pull request limited to one bounded repo-grounded slice.
+
+Use a concise, factual title.
+
+In the description, report:
+- goal
+- changed files and behavior
+- validation commands and the full attempt history
+- failed, timed-out, retried, intermittent, baseline, or environment-blocked validation
+- branch, commit, and push state
+- remaining risks
+- next safe slice
+
+Do not hide or overwrite failed validation attempts with later successful reruns.
+
+Do not broaden architecture, dependencies, release policy, package schema, canonical docs, tests/bounds, or push/merge scope without authorization.
+
+Do not force-push.
+
+Do not merge or push main without explicit authorization."""
+appearanceTheme = "dark"
+notifications-turn-mode = "always"
+avatar-overlay-pet-visible = false
+agent-usage-reset-enabled = false
+migratedFollowUpQueueToSteer = true
+
+[desktop.open-in-target-preferences]
+global = "visualStudio"
+
+[windows]
+sandbox = "elevated"
+
+[memories]
+generate_memories = true
+use_memories = true
+
+[projects.'c:\users\luiny\documents\codex\2026-08-10\ai-chatgpt-conversation-6a75d2d7-b064-83ee']
+trust_level = "trusted"
+
+[projects.'c:\users\luiny\project\ai vtuber']
+trust_level = "trusted"
+
+[projects.'c:\users\luiny\onedrive\desktop']
+trust_level = "trusted"
+
+[projects.'c:\users\luiny\onedrive\desktop\이미지 검색']
+trust_level = "trusted"
+
+[projects.'d:\qwen tf']
+trust_level = "trusted"
+
+[projects.'d:\lullm']
+trust_level = "trusted"
+
+[projects.'c:\']
+trust_level = "trusted"
+
+[projects.'c:\lustra']
+trust_level = "trusted"
+
+[projects.'C:\Users\luiny\Strata']
+trust_level = "trusted"
+
+[projects.'D:\GPU 텐서제한해제']
+trust_level = "trusted"
+
+# BEGIN strata-client-mcp:v1
+[mcp_servers."agent-tools"]
+command = "C:\\Users\\luiny\\Strata\\.venv\\Scripts\\python.exe"
+args = ["C:\\Users\\luiny\\Strata-opencode-session-recovery\\tools\\claude_mcp\\lazy_dispatcher.py", "--mcp-config", "C:\\Users\\luiny\\.claude\\strata-mcp.json"]
+tool_timeout_sec = 660
+
+[mcp_servers."agent-tools".env]
+"SEARXNG_URL" = "http://127.0.0.1:8888"
+# END strata-client-mcp:v1
+
+[mcp_servers.cua_repl]
+command = 'C:\Program Files\WindowsApps\OpenAI.Codex_26.1120.6357.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe'
+enabled = false

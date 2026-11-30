@@ -1,0 +1,126 @@
+{
+  "mcpServers": {
+    "rea": {
+      "type": "stdio",
+      "command": "C:\\Users\\luiny\\Strata\\.venv\\Scripts\\python.exe",
+      "args": [
+        "C:\\Users\\luiny\\Strata-opencode-session-recovery\\tools\\claude_mcp\\rea_launcher.py",
+        "rea-agents@6.7.0",
+        "mcp"
+      ],
+      "env": {
+        "REA_MCP_INPUT_SCHEMA_PROFILE": "compact",
+        "REA_MCP_OUTPUT_SCHEMA_PROFILE": "off",
+        "GHIDRA_INSTALL_DIR": "C:\\Users\\luiny\\Tools\\ghidra_12.1.4_PUBLIC",
+        "JAVA_HOME": "C:\\Users\\luiny\\Tools\\jdk-21.0.13+9"
+      }
+    },
+    "strata-maintenance": {
+      "type": "stdio",
+      "command": "C:\\Users\\luiny\\Strata\\.venv\\Scripts\\python.exe",
+      "args": [
+        "C:\\Users\\luiny\\Strata-opencode-session-recovery\\tools\\claude_maintenance.py",
+        "--control-url",
+        "http://127.0.0.1:8768",
+        "--token-file",
+        "C:\\Users\\luiny\\.config\\strata\\server-control\\restart-control.key"
+      ]
+    }
+  },
+  "toolsetServers": {
+    "github": {
+      "type": "stdio",
+      "command": "C:\\Users\\luiny\\.local\\bin\\github-mcp-server\\github-mcp-server.exe",
+      "args": [
+        "stdio",
+        "--read-only",
+        "--toolsets=context,issues,pull_requests,repos,users"
+      ],
+      "summary": "GitHub 저장소·코드·이슈·PR·커밋·릴리스 조사 (읽기 전용)"
+    },
+    "context7": {
+      "type": "stdio",
+      "command": "C:\\Program Files\\nodejs\\node.exe",
+      "args": [
+        "C:\\Users\\luiny\\AppData\\Roaming\\npm\\node_modules\\@upstash\\context7-mcp\\dist\\index.js"
+      ],
+      "summary": "라이브러리 공식 문서·버전별 API·사용 예시 조회 (Context7; 키 없으면 저쿼터)"
+    },
+    "huggingface": {
+      "type": "stdio",
+      "command": "C:\\Program Files\\nodejs\\node.exe",
+      "args": [
+        "C:\\Users\\luiny\\AppData\\Roaming\\npm\\node_modules\\@llmindset\\hf-mcp-server\\dist\\server\\stdio.js"
+      ],
+      "summary": "Hugging Face 모델·데이터셋·논문·Spaces 검색 (로컬 서버)",
+      "env": {
+        "DEFAULT_HF_TOKEN": "<REDACTED: put your own hf_oauth token back>"
+      }
+    },
+    "arxiv": {
+      "type": "stdio",
+      "command": "C:\\Program Files\\nodejs\\node.exe",
+      "args": [
+        "C:\\Users\\luiny\\AppData\\Roaming\\npm\\node_modules\\@cyanheads\\arxiv-mcp-server\\dist\\index.js"
+      ],
+      "env": {
+        "MCP_TRANSPORT_TYPE": "stdio"
+      },
+      "summary": "arXiv 논문 검색·메타데이터·전문 읽기 (인증 불필요)"
+    },
+    "openalex": {
+      "type": "stdio",
+      "command": "C:\\Program Files\\nodejs\\node.exe",
+      "args": [
+        "C:\\Users\\luiny\\AppData\\Roaming\\npm\\node_modules\\mcp-remote\\dist\\proxy.js",
+        "https://mcp.openalex.org/mcp"
+      ],
+      "summary": "OpenAlex 논문·저자·기관·인용 검색 (공식 호스팅; openalex.org 로그인 서명인 필요)"
+    },
+    "serena": {
+      "type": "stdio",
+      "command": "C:\\Users\\luiny\\.local\\bin\\serena.exe",
+      "args": [
+        "start-mcp-server",
+        "--project-from-cwd",
+        "--enable-web-dashboard",
+        "false"
+      ],
+      "summary": "현재 프로젝트 코드 구조: 심볼 정의·참조 검색과 정밀 코드 편집 (세션 작업 폴더 기준)"
+    },
+    "unreal": {
+      "type": "stdio",
+      "command": "C:\\Program Files\\nodejs\\node.exe",
+      "args": [
+        "C:\\Users\\luiny\\AppData\\Roaming\\npm\\node_modules\\mcp-remote\\dist\\proxy.js",
+        "http://127.0.0.1:8000/mcp"
+      ],
+      "summary": "Unreal Editor 5.8 공식 MCP (실행 중 에디터가 8000 포트 서버를 열 때만; 실험 기능; 에디터 종료 시 접속 오류)"
+    },
+    "unity": {
+      "type": "stdio",
+      "command": "C:\\Users\\luiny\\AppData\\Local\\Unity\\bin\\unity.exe",
+      "args": [
+        "mcp"
+      ],
+      "summary": "Unity Editor 조사·조작: 씬/GameObject, 빌드·테스트 (실행 중 에디터+Pipeline 패키지가 도구 노출; 없으면 0개)"
+    },
+    "agent-desktop": {
+      "type": "stdio",
+      "command": "C:\\Users\\luiny\\AppData\\Roaming\\npm\\node_modules\\agent-desktop\\bin\\agent-desktop-win32-x64.exe",
+      "args": [
+        "mcp"
+      ],
+      "summary": "PC·프로그램 화면 조작 기본 경로(헤드리스·비방해): UI Automation 스냅샷/ref 관찰과 semantic 조작, 필요하면 screenshot 캡처. 사용자 마우스·키보드를 움직이지 않음"
+    },
+    "agent-desktop-headed": {
+      "type": "stdio",
+      "command": "C:\\Users\\luiny\\AppData\\Roaming\\npm\\node_modules\\agent-desktop\\bin\\agent-desktop-win32-x64.exe",
+      "args": [
+        "mcp",
+        "--headed"
+      ],
+      "summary": "물리 조작 최후 수단(방해 있음): 실제 키 입력(type), 더블클릭·드래그·좌표 클릭처럼 semantic으로 안 되는 것만. 커서를 움직이므로 필요할 때 짧게"
+    }
+  }
+}

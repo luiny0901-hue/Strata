@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "owner": "strata-desktop-restart",
+  "enabled": true,
+  "package_family": "Claude_pzs8sxrjxfjjc",
+  "user_data_dir": "C:\\Users\\luiny\\AppData\\Local\\Claude-3p",
+  "ui_restore": "configured_agent_desktop",
+  "client_root": "C:\\Users\\luiny\\Strata-opencode-session-recovery",
+  "client_python": "C:\\Users\\luiny\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe"
+}
