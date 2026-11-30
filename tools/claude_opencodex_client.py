@@ -864,45 +864,44 @@ def _localize_rea_launcher(source, runtime_python=None):
     return normalized
 
 
-def local_cua_executable(configured=None):
-    """Resolve a client-local install, never reuse a missing foreign-machine path."""
-    override = os.environ.get('STRATA_CUA_DRIVER_EXE')
-    if override:
-        selected = Path(override).expanduser()
-        if not selected.is_file() or not os.access(selected, os.X_OK):
-            raise ValueError('STRATA_CUA_DRIVER_EXE 실행 파일을 확인하세요. 다른 경로로 대체하지 않습니다.')
-        return str(selected.resolve())
-    if configured:
-        selected = Path(configured).expanduser()
-        if selected.is_file() and os.access(selected, os.X_OK):
-            return str(selected.resolve())
-    located = shutil.which('cua-driver')
-    if located:
-        return str(Path(located).resolve())
-    name = 'cua-driver.exe' if sys.platform == 'win32' else 'cua-driver'
-    candidates = [Path.home()/'.local/bin'/name]
-    if sys.platform == 'darwin':
-        candidates.extend([Path('/Applications/CuaDriver.app/Contents/MacOS/cua-driver'),
-                           Path.home()/'Applications/CuaDriver.app/Contents/MacOS/cua-driver'])
-    for selected in candidates:
-        if selected.is_file() and os.access(selected, os.X_OK):
-            return str(selected.resolve())
-    raise ValueError('이 PC의 CUA Driver가 없습니다. https://cua.ai/docs/cua-driver/quickstart 에서 설치한 뒤 다시 실행하세요. 다른 경로이면 STRATA_CUA_DRIVER_EXE를 지정하세요.')
+def global_npm_root():
+    """The npm global module root of this PC, or None when npm cannot answer."""
+    npm = shutil.which('npm')
+    if not npm:
+        return None
+    try:
+        completed = subprocess.run([npm, 'root', '-g'], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    root = completed.stdout.strip() if completed.returncode == 0 else ''
+    return Path(root) if root else None
+
+
+def default_agent_desktop_entry():
+    """The headless and --headed toolsetServers entries when agent-desktop is installed; else None."""
+    root, node = global_npm_root(), shutil.which('node')
+    if not root or not node:
+        return None
+    launcher = root/'agent-desktop'/'bin'/'agent-desktop'
+    if not launcher.is_file():
+        return None
+    base = {'type': 'stdio', 'command': str(Path(node).resolve()),
+            'args': [str(launcher.resolve()), 'mcp'],
+            'summary': 'PC·프로그램 화면 조작 기본 경로(헤드리스·비방해): 스냅샷/ref 관찰과 semantic 조작, 필요하면 screenshot 캡처'}
+    headed = dict(base, args=[*base['args'], '--headed'],
+                  summary='물리 조작 최후 수단(방해 있음): 실제 키 입력·더블클릭·드래그·좌표 클릭처럼 semantic으로 안 되는 것만')
+    return {'agent-desktop': base, 'agent-desktop-headed': headed}
 
 
 def default_client_mcp_source():
-    """A fresh PC uses the same guarded CUA and pinned REA launchers as this repo."""
-    node = shutil.which('node')
-    if not node or not shutil.which('npx'):
-        raise ValueError('새 PC에는 Node.js와 npm이 필요합니다. https://nodejs.org/en/download 에서 설치하고 새 터미널에서 다시 실행하세요.')
-    return {'mcpServers': {
-        'cua-driver': {'type': 'stdio', 'command': node,
-            'args': [str(ROOT/'tools/cua-driver/mcp.mjs')],
-            'env': {'CUA_DRIVER_EXE': local_cua_executable(),
-                    'CUA_DRIVER_POLICY_FILE': str(ROOT/'tools/cua-driver/window-scoped.rego'),
-                    'CUA_DRIVER_PERMISSION_MODE': 'standard', 'STRATA_CUA_CATALOG_REVISION': '4'}},
+    """A fresh PC uses the pinned REA launcher plus the installed GUI agent toolsets when present."""
+    source = {'mcpServers': {
         'rea': {'type': 'stdio', 'command': str(Path(sys.executable).resolve()),
             'args': [str(ROOT/'tools/claude_mcp/rea_launcher.py'), 'rea-agents@6.7.0', 'mcp']}}}
+    agent_desktop = default_agent_desktop_entry()
+    if agent_desktop:
+        source['toolsetServers'] = agent_desktop
+    return source
 
 
 def desktop_config_library(home):
@@ -925,44 +924,13 @@ def desktop_config_library(home):
     return root/'configLibrary'
 
 
-def _localize_cua_launcher(source):
-    """Point imported CUA entries at the application-neutral repository wrapper."""
-    normalized = mcp_config_module.normalize(source)
-    cua = normalized['mcpServers'].get('cua-driver')
-    if not isinstance(cua, dict):
-        return normalized
-    args = cua.get('args', [])
-    wrapper = ROOT/'tools/cua-driver/mcp.mjs'
-    if args and Path(args[0].replace('\\', '/')).name.lower() == 'mcp.mjs' and wrapper.is_file():
-        args[0] = str(wrapper.resolve())
-    environment = cua.get('env')
-    if isinstance(environment, dict):
-        policy = ROOT/'tools/cua-driver/window-scoped.rego'
-        configured_driver = environment.get('CUA_DRIVER_EXE')
-        if configured_driver:
-            environment['CUA_DRIVER_EXE'] = local_cua_executable(configured_driver)
-        configured_policy = environment.get('CUA_DRIVER_POLICY_FILE')
-        if (isinstance(configured_policy, str)
-                and Path(configured_policy.replace('\\', '/')).name.lower() == 'window-scoped.rego'
-                and policy.is_file()):
-            environment['CUA_DRIVER_POLICY_FILE'] = str(policy.resolve())
-    command = cua.get('command')
-    if isinstance(command, str) and Path(command.replace('\\', '/')).name.lower() in ('node', 'node.exe'):
-        located = shutil.which('node')
-        if located:
-            cua['command'] = str(Path(located).resolve())
-        elif not Path(command).is_file():
-            raise ValueError('CUA Driver 연결에는 Node.js가 필요합니다. Node.js 설치 뒤 Claude 설정을 다시 적용하세요.')
-    return normalized
-
-
 def resolve_mcp_source(home, mcp_config=None):
     """Load the Claude-owned MCP source, optionally importing a Claude-format file."""
     runtime_python = resolve_runtime_python(read_json(home/'.claude'/STATE, {}))
     source_path = home/'.claude'/MCP_SOURCE
     if source_path.is_file():
         original = mcp_config_module.read(source_path)
-        source = _localize_cua_launcher(_localize_rea_launcher(original, runtime_python))
+        source = _localize_rea_launcher(original, runtime_python)
         payload = (json.dumps(source, ensure_ascii=False, indent=2)+'\n'
                    if source != original else None)
         return source, payload, source_path
@@ -972,7 +940,7 @@ def resolve_mcp_source(home, mcp_config=None):
     else:
         native = read_json(home/'.claude.json', {}).get('mcpServers', {})
         native_source = {'mcpServers': {name: native[name] for name in
-            ('cua-driver', 'rea', 'strata-maintenance') if name in native}}
+            ('rea', 'strata-maintenance') if name in native}}
         try:
             source = mcp_config_module.normalize(native_source)
         except ValueError:
@@ -980,13 +948,13 @@ def resolve_mcp_source(home, mcp_config=None):
                 raise
             source = default_client_mcp_source()
 
-    source = _localize_cua_launcher(_localize_rea_launcher(source, runtime_python))
+    source = _localize_rea_launcher(source, runtime_python)
     payload = json.dumps(source, ensure_ascii=False, indent=2)+'\n'
     return source, payload, source_path
 
 
 def claude_mcp_projection(source, mcp_source_path, *, lazy_cua_rea=True, runtime_python=None):
-    """Project Claude-owned servers; optionally replace CUA/REA with a small dispatcher."""
+    """Project Claude-owned servers; optionally replace REA with a small dispatcher."""
     projected = mcp_config_module.normalize(source)['mcpServers']
     if 'strata-maintenance' in projected and runtime_python:
         projected['strata-maintenance']['command'] = runtime_python
@@ -997,13 +965,12 @@ def claude_mcp_projection(source, mcp_source_path, *, lazy_cua_rea=True, runtime
         rea['command'] = runtime_python
     if not lazy_cua_rea:
         return projected
-    if not any(name in projected for name in ('cua-driver', 'rea')):
-        raise ValueError('지연 CUA/REA 연결에 사용할 활성 로컬 MCP가 없습니다.')
+    if 'rea' not in projected:
+        raise ValueError('지연 MCP 연결에 사용할 활성 REA 서버가 없습니다.')
     dispatcher = ROOT/'tools/claude_mcp/lazy_dispatcher.py'
     if not dispatcher.is_file():
-        raise ValueError('지연 CUA/REA MCP 디스패처 파일이 없습니다.')
-    for name in ('cua-driver', 'rea'):
-        projected.pop(name, None)
+        raise ValueError('지연 MCP 디스패처 파일이 없습니다.')
+    projected.pop('rea', None)
     projected['agent-tools'] = {
         'type': 'stdio',
         'command': runtime_python or str(Path(sys.executable).resolve()),
@@ -1133,7 +1100,7 @@ def setup(home, *, verify=True, lazy_cua_rea=True, mcp_config=None):
         if not isinstance(projected_agent_env, dict) or not isinstance(prior_agent_env, dict):
             raise ValueError('agent-tools 환경 설정이 객체가 아니어서 검색 키를 안전하게 보존할 수 없습니다.')
         # These provider credentials are kept only in the user's MCP entry. Preserve them
-        # when setup regenerates that entry from the imported CUA/REA source config.
+        # when setup regenerates that entry from the imported local MCP source config.
         for name in ('EXA_API_KEY', 'TAVILY_API_KEY'):
             value = prior_agent_env.get(name)
             if isinstance(value, str) and value:
@@ -1310,7 +1277,7 @@ def diagnose(home):
         'managed_servers': managed_servers if isinstance(managed_servers, list) else [],
         'additional_user_servers': sorted(name for name in native_servers
             if name not in (managed_servers if isinstance(managed_servers, list) else [])),
-        'duplicate_direct_servers': sorted(set(native_servers) & {'cua-driver', 'rea'}) if lazy_cua_rea else [],
+        'duplicate_direct_servers': sorted(set(native_servers) & {'rea'}) if lazy_cua_rea else [],
         'maintenance': {
             'scope': 'local' if maintenance_owner else 'user' if maintenance_configured else None,
             'project': maintenance_project,
@@ -1480,12 +1447,12 @@ def main(argv=None):
     parser.add_argument('--project', type=Path)
     parser.add_argument('--choose-project', action='store_true')
     parser.add_argument('--mcp-config', type=Path,
-                        help='Claude 형식 CUA/REA MCP 설정을 Claude 프로필에 한 번 가져옵니다 (setup 전용)')
+                        help='Claude 형식 로컬 MCP 설정을 Claude 프로필에 한 번 가져옵니다 (setup 전용)')
     mcp_mode = parser.add_mutually_exclusive_group()
     mcp_mode.add_argument('--lazy-cua-rea', dest='lazy_cua_rea', action='store_true',
-                        help='setup에서 CUA/REA를 필요할 때 검색·호출 (기본값)')
+                        help='setup에서 묶음 디스패처로 로컬 MCP를 필요할 때 검색·호출 (기본값; 이름은 호환용)')
     mcp_mode.add_argument('--direct-cua-rea', dest='lazy_cua_rea', action='store_false',
-                        help='setup에서 CUA/REA 전체 MCP 도구를 직접 등록')
+                        help='setup에서 로컬 MCP 전체 도구를 직접 등록 (이름은 호환용)')
     parser.set_defaults(lazy_cua_rea=None)
     args, extra = parser.parse_known_args(argv)
     if extra[:1] == ['--']:
@@ -1536,7 +1503,7 @@ def main(argv=None):
     direct.validate_tool_selection(extra, read_json(home/'.claude.json', {}).get('mcpServers', {}))
     env = dict(os.environ)
     for name in list(env):
-        if name.startswith(('ANTHROPIC_', 'STRATA_CUA_TASK_')) or name in (
+        if name.startswith('ANTHROPIC_') or name in (
                 'CLAUDE_CONFIG_DIR', 'CLAUDE_CODE_OAUTH_TOKEN', 'CLAUDE_CODE_RETRY_WATCHDOG',
                 'CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CODE_USE_VERTEX', 'CLAUDE_CODE_USE_FOUNDRY'):
             env.pop(name, None)

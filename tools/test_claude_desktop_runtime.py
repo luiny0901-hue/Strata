@@ -263,7 +263,7 @@ class RuntimeFixtureTests(unittest.TestCase):
         helper.write_text('import json; print(json.dumps({"state":"focused"}), flush=True)\n')
         self.runtime.config.update(client_root=str(helper.parents[1]), client_python=sys.executable)
         binding = self.prepare()
-        self.runtime._restore_cua(binding, self.system.identity(100), time.monotonic()+10)
+        self.runtime._restore_conversation(binding, self.system.identity(100), time.monotonic()+10)
 
     def test_checkpoint_cannot_escape_the_session_project(self):
         outside = self.root / "outside.md"
@@ -496,7 +496,7 @@ class RuntimeFixtureTests(unittest.TestCase):
         binding = self.prepare()
         created, process_patch = self.resume_process(binding)
         env = {"ANTHROPIC_API_KEY": "private-key-fixture", "ANTHROPIC_BASE_URL": "private-url-fixture",
-               "CLAUDE_CODE_SESSION_ID": "private-session-fixture", "STRATA_CUA_TASK_STATE": "private-state-fixture",
+               "CLAUDE_CODE_SESSION_ID": "private-session-fixture", "OPENCODE_TASK_STATE": "private-state-fixture",
                "USER_OPTION": "keep-fixture"}
         with process_patch, patch.dict(os.environ, env):
             result = self.runtime.continue_session(binding, OPERATION, "0" * 32, ClockEvent(), float("inf"))

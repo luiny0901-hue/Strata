@@ -16,7 +16,7 @@
 
 ## 경량 연결(Codex 직결, `--mode minimal`)
 
-모델이 이미 서버에 있는 접속 PC용 최소 경로입니다. Node.js·OpenCodex·Claude Desktop·CUA·REA를 설치하지 않고, 다음 세 단계만 수행합니다.
+모델이 이미 서버에 있는 접속 PC용 최소 경로입니다. Node.js·OpenCodex·Claude Desktop·agent-desktop·REA를 설치하지 않고, 다음 세 단계만 수행합니다.
 
 1. 서버 주소와 API 키를 물어 health 응답(모델 로드·262K 이상)을 확인합니다. 연결은 `같은 네트워크·Tailscale 주소 입력`, `외부 서버(SSH)`, `이미 열린 SSH 터널` 중 택1입니다. 키는 Codex가 읽는 `STRATA_API_KEY` 환경에만 저장되고(Windows 사용자 환경, Mac은 로그인까지의 `launchctl`) 설치 기록·설정 파일·프로세스 인자에 남지 않습니다.
 2. `~/.codex/config.toml`에 공식 직결 설정(DETAILS의 Responses API 문단과 동일: `model_provider = "strata"`, `wire_api = "responses"`, `env_key = "STRATA_API_KEY"`)을 표시된 두 영역으로 관리해 씁니다. 파일이 이미 있고 첫 변경이면 백업을 남깁니다. 영역 밖에 사용자 모델 키나 다른 `[model_providers.strata]`가 있으면 덮지 않고 중단합니다. 재실행 시 변경 0개입니다.
@@ -31,12 +31,12 @@
 | Python | 기존 Python 3.10 이상 재사용, 없으면 Windows winget의 Python 3.12 또는 Mac Homebrew의 python@3.12 설치 |
 | Node.js/npm | 기존 지원 버전 재사용, 없으면 Windows Node.js LTS / Mac node 설치 |
 | Claude Desktop | 기존 앱 재사용, 없으면 Windows winget / Mac Homebrew cask 설치 |
-| CUA Driver | 기존 실행 파일 재사용, 없으면 공식 설치기로 검증된 연결 버전 0.36.0 설치 |
+| agent-desktop | npm 전역 설치를 재사용, 없으면 `npm install -g agent-desktop`로 화면 조작 서버 설치 |
 | OpenCodex | 기존 서비스 소유자/설치 재사용, 없으면 npm 패키지 2.92.0 설치 |
 | REA | 기존 고정 버전 캐시 재사용, 없으면 6.7.0 패키지 준비 |
 | 연결 설정 | 기존 OpenCodex 관리 API와 Claude 설정기를 사용해 공급자·262K·추론 정보·지연 MCP·Desktop 게이트웨이 연결 |
 
-Windows 앱 설치 관리자(winget)가 없으면 설치 주소를 안내합니다. Mac에 Homebrew가 없고 설치에 필요하면 Homebrew 공식 설치기를 실행합니다. OS 암호·UAC·패키지 설치 동의·Mac 접근성/화면 기록은 사람이 확인해야 하며 설치기가 대신 누르지 않습니다. 사용자 지정 `STRATA_CLAUDE_PYTHON`·`STRATA_CUA_DRIVER_EXE`가 잘못되면 임의 대체하지 않습니다.
+Windows 앱 설치 관리자(winget)가 없으면 설치 주소를 안내합니다. Mac에 Homebrew가 없고 설치에 필요하면 Homebrew 공식 설치기를 실행합니다. OS 암호·UAC·패키지 설치 동의·Mac 접근성/화면 기록은 사람이 확인해야 하며 설치기가 대신 누르지 않습니다. 사용자 지정 `STRATA_CLAUDE_PYTHON`이 잘못되면 임의 대체하지 않습니다.
 
 원격 서버 선택 시 서버 주소와 API 키만 입력하면 됩니다. API 키 입력은 화면에 표시하지 않으며 설치 기록이나 프로세스 인자에 저장하지 않습니다. OpenCodex가 기존 자격 증명 저장을 소유합니다. 기존 공급자의 파일/환경 변수 키 참조도 유지합니다. SSH 계정 암호·호스트 키 확인과 OS 권한은 자동 승인하지 않습니다.
 
@@ -71,7 +71,7 @@ Windows 접속 PC에 OpenSSH 클라이언트가 없으면 해당 선택적 기�
 
 `설치·연결 설정 완료`는 공통 연결과 Desktop 프로필의 저장 진단을 통과했다는 뜻입니다. 실제 새 앱의 로그인·MCP 실행·GUI 입력·장시간 모델 작업·외부 네트워크 안정성은 각 환경에서 확인해야 합니다. `설치 대기`는 성공이 아니며 표시된 단계부터 이어갑니다.
 
-공식 원문: [OpenCodex 설치](https://opencodex.me/getting-started/installation/), [Claude 다운로드](https://claude.com/download), [CUA 설치·OS 권한](https://cua.ai/docs/cua-driver/quickstart), [Homebrew 설치](https://brew.sh/).
+공식 원문: [OpenCodex 설치](https://opencodex.me/getting-started/installation/), [Claude 다운로드](https://claude.com/download), [agent-desktop 저장소](https://github.com/vercel-labs/agent-desktop), [Homebrew 설치](https://brew.sh/).
 
 
 ## 2026-10-29 검증 기록

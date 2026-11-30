@@ -234,11 +234,11 @@ class SharedClaudeTests(unittest.TestCase):
         self.setup_shared()
         path = self.home/'.claude.json'
         native = shared.read_json(path)
-        native['mcpServers']['cua-driver'] = {'command': 'user-cua'}
+        native['mcpServers']['rea'] = {'command': 'user-rea'}
         path.write_text(json.dumps(native), encoding='utf-8')
         report = self.diagnose_shared()['mcp_delivery']
-        self.assertEqual(report['duplicate_direct_servers'], ['cua-driver'])
-        self.assertEqual(report['additional_user_servers'], ['cua-driver', 'custom'])
+        self.assertEqual(report['duplicate_direct_servers'], ['rea'])
+        self.assertEqual(report['additional_user_servers'], ['custom', 'rea'])
         self.assertEqual(shared.read_json(path), native)
 
     def test_existing_claude_mcp_source_is_not_replaced_by_later_import(self):
@@ -251,42 +251,22 @@ class SharedClaudeTests(unittest.TestCase):
         shared.setup(self.home, mcp_config=alternate, verify=False)
         self.assertEqual(mcp_source.read_bytes(), before)
 
-    def test_fresh_client_creates_guarded_mcp_without_copying_windows_settings(self):
-        driver = self.home/'native-driver'; driver.write_bytes(b'fixture'); driver.chmod(0o755)
-        def which(name):
-            return str(driver) if name == 'cua-driver' else '/fixture/'+name
-        with patch.object(shared.shutil, 'which', side_effect=which), \
-             patch.dict(os.environ, {'STRATA_CUA_DRIVER_EXE': ''}):
-            source, payload, path = shared.resolve_mcp_source(self.home)
-        cua = source['mcpServers']['cua-driver']
-        self.assertEqual(cua['env']['CUA_DRIVER_EXE'], str(driver.resolve()))
-        self.assertEqual(cua['env']['CUA_DRIVER_PERMISSION_MODE'], 'standard')
-        self.assertIn('window-scoped.rego', cua['env']['CUA_DRIVER_POLICY_FILE'])
-        self.assertEqual(source['mcpServers']['rea']['args'][-2:], ['rea-agents@6.7.0', 'mcp'])
+    def test_fresh_client_creates_pinned_rea_source_without_gui_registration(self):
+        # A legacy CUA entry in the import file is dropped: the dispatcher no longer serves it.
+        source, payload, path = shared.resolve_mcp_source(self.home, self.source)
+        self.assertEqual(set(source['mcpServers']), {'rea'})
+        self.assertEqual(source['mcpServers']['rea']['args'][-2:], ['rea', 'mcp'])
         self.assertEqual(json.loads(payload), source)
         self.assertFalse(path.exists())  # still a plan until the existing publisher commits
 
-    def test_copied_windows_cua_paths_are_resolved_on_the_current_client(self):
-        driver = self.home/'local-driver'; driver.write_bytes(b'fixture'); driver.chmod(0o755)
-        original = {'mcpServers': {'cua-driver': {'type': 'stdio', 'command': r'Z:\old\node.exe',
-            'args': [r'Z:\old\tools\cua-driver\mcp.mjs'], 'env': {
-                'CUA_DRIVER_EXE': r'Z:\old\cua-driver.exe',
-                'CUA_DRIVER_POLICY_FILE': r'Z:\old\window-scoped.rego'}}}}
-        saved = json.dumps(original)
-        with patch.object(shared.shutil, 'which', side_effect=lambda name: str(driver) if name == 'cua-driver' else '/fixture/node'), \
-             patch.dict(os.environ, {'STRATA_CUA_DRIVER_EXE': ''}):
-            source = shared._localize_cua_launcher(original)['mcpServers']['cua-driver']
-        self.assertEqual(source['env']['CUA_DRIVER_EXE'], str(driver.resolve()))
-        self.assertEqual(source['command'], str(Path('/fixture/node').resolve()))
-        self.assertEqual(Path(source['args'][0]), shared.ROOT/'tools/cua-driver/mcp.mjs')
-        self.assertEqual(json.dumps(original), saved)
-
-    def test_invalid_explicit_cua_path_does_not_fall_back(self):
-        with patch.dict(os.environ, {'STRATA_CUA_DRIVER_EXE': str(self.home/'missing-driver')}), \
-             patch.object(shared.shutil, 'which') as locate:
-            with self.assertRaisesRegex(ValueError, 'STRATA_CUA_DRIVER_EXE'):
-                shared.local_cua_executable()
-            locate.assert_not_called()
+    def test_fresh_home_defaults_to_the_pinned_rea_launcher(self):
+        empty_home = self.home/'empty'
+        empty_home.mkdir()
+        source, payload, path = shared.resolve_mcp_source(empty_home)
+        self.assertEqual(set(source['mcpServers']), {'rea'})
+        self.assertEqual(source['mcpServers']['rea']['args'][-2:], ['rea-agents@6.7.0', 'mcp'])
+        self.assertEqual(json.loads(payload), source)
+        self.assertFalse(path.exists())  # still a plan until the existing publisher commits
 
     def test_desktop_paths_follow_mac_linux_and_explicit_user_data(self):
         with patch.dict(os.environ, {}, clear=True), patch.object(Path, 'home', return_value=self.home):
@@ -400,14 +380,14 @@ class SharedClaudeTests(unittest.TestCase):
         guide = (self.home/'.claude/CLAUDE.md').read_text(encoding='utf-8')
         self.assertIn('`agent-tools.search_tools`', guide)
         self.assertIn('`agent-tools.call_tool`', guide)
-        self.assertNotIn('직접 연결된 `cua-driver` MCP', guide)
+        self.assertNotIn('직접 연결된 `agent-desktop` MCP', guide)
 
         shared.setup(self.home, mcp_config=self.source, verify=False, lazy_cua_rea=False)
         restored = shared.read_json(self.home/'.claude.json')
-        self.assertEqual(set(restored['mcpServers']), {'custom', 'rea', 'cua-driver'})
+        self.assertEqual(set(restored['mcpServers']), {'custom', 'rea'})
         self.assertEqual(restored['mcpServers']['custom'], {'command': 'custom-tool'})
         restored_guide = (self.home/'.claude/CLAUDE.md').read_text(encoding='utf-8')
-        self.assertIn('직접 연결된 `cua-driver` MCP', restored_guide)
+        self.assertIn('직접 연결된 `agent-desktop` MCP', restored_guide)
         self.assertNotIn('`agent-tools.search_tools`', restored_guide)
         restored_settings = shared.read_json(self.home/'.claude/settings.json')
         self.assertNotIn('mcp__agent-tools__search_tools', restored_settings['permissions']['allow'])

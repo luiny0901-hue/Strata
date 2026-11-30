@@ -15,13 +15,13 @@ DESKTOP_GUIDE = Path('examples/claude/professional/DESKTOP_AGENTS.md')
 MAX_PROJECT_DIRECTORY_ENTRIES = 16384
 MAX_PROJECT_METADATA_FILES = 128
 
-CUA_INPUT_POLICY = 'GUI의 마우스·키보드 입력은 CUA로 수행한다. 정확한 창을 식별하고 최신 화면·요소 토큰을 사용하며, 사용자 입력을 방해하지 않는 background를 먼저 사용한다. 전송 성공만으로 동작 완료를 판단하지 않고 대상 상태 변화를 확인한다. background 미지원 또는 미실행이 확인된 동작만 approved_foreground_action으로 실제 사람 승인을 받아 CUA 전경 입력을 사용한다. 결과가 불명확하면 상태부터 확인하고 같은 입력을 재전송하지 않는다. 승인 후에도 가능한 동작은 background를 유지한다. 승인 범위·수명은 현재 연결이 실제 제공하는 범위만 사용하고, 승인 거부·만료·승인 기능 부재이면 해당 GUI 단계와 의존 작업만 보류한다. 사용자 입력을 사용하는 2차 경로도 CUA를 통해서만 수행하며 다른 셸·전역 입력으로 우회하지 않는다. UAC·신뢰·권한 확인창·보안 데스크톱과 승인창은 자동 조작하지 않는다.'
+GUI_INPUT_POLICY = '조작 서버의 마우스·키보드 입력은 그 서버의 도구로 수행한다. 정확한 창을 식별하고 최신 스냅샷의 ref를 사용하며, stale ref 오류는 스냅샷을 다시 찍어 좁힌 뒤 처리하고 같은 입력을 재전송하지 않는다. 전송 성공만으로 동작 완료를 판단하지 않고 대상 상태 변화를 다시 읽어(get·is·새 스냅샷) 확인하고, 읽기 결과가 다르면 재시도하지 말고 결과부터 본다. 기본 경로는 헤드리스 semantic 조작(agent-desktop)으로 사용자 마우스·키보드를 움직이지 않고, 텍스트 입력은 set-value를 쓴다. 화면을 보지 않고는 판단이나 조작이 어려우면 같은 서버의 screenshot으로 캡처한 뒤 계속한다. 실제 키 입력·더블클릭·드래그·좌표 클릭처럼 semantic으로 전달되지 않는 조작만 별도 등록된 --headed 서버(agent-desktop-headed)로 최후 수단 수행하며, 이 경로는 실제 커서를 움직여 사용자 입력을 일시 방해하므로 필요할 때 짧게 쓴다. 사용자 입력을 사용하는 2차 경로도 조작 서버를 통해서만 수행하며 다른 셸·전역 입력으로 우회하지 않는다. UAC·신뢰·권한 확인창·보안 데스크톱과 승인창은 자동 조작하지 않는다.'
 
 CLIENT_EXECUTION = """- 유한 명령은 소유 실행 ID의 종료·종료 코드·필요한 산출물이 확인되면 즉시 다음 단계로 간다. 계속 켜둘 GUI·서버는 대상 창·health·준비 로그 등 필요한 준비 조건을 확인하고 앱 종료까지 기다리지 않는다. 셸 창 종료나 프롬프트 표시만으로 자식 빌드의 완료를 판단하지 않는다.
 - 파일 저장·수정·명령 성공은 해당 실제 도구 호출의 성공 결과가 있을 때만 보고한다. 코드·명령을 답변에 적거나 호출을 계획한 것은 실행이 아니다. 실행 근거가 없거나 도구가 실패했으면 미실행·미완료로 보고한다. 필수 도구·빌드·하위 작업은 현재 요청 안에서 실제 결과를 확인한다. 백그라운드로 전환됐다면 소유 작업 ID·로그·완료 상태를 사용하고 같은 일을 새로 실행하지 않는다. 백그라운드 작업이 대기한 채 턴을 마칠 때는 확인된 부분만 진행 중·대기 중으로 보고하고, '~ 완료'처럼 전체 종결로 읽히는 완료 보고는 하지 않는다. 전체 완료 보고는 백그라운드 작업 알림을 받은 뒤 실제 결과를 확인해 한 번만 한다. 필수 검증을 남긴 채 완료로 보고하지 않으며, 백그라운드 작업이 없는 대기에 나중의 자동 보고만을 약속하지 않는다. 사용자가 요청한 상시 서버·watcher만 계속 실행하고 소유 프로세스·health·남은 상태를 보고한다.
 - MCP의 isError·명령 종료 코드·실제 산출물을 확인한다. 전송 성공은 동작 성공이 아니다. timeout·연결 끊김은 미실행 증거가 아니므로 재시도 전에 실제 파일·diff·소유 실행 상태를 확인한다. 인증·권한·사용량 한도 오류를 같은 호출의 반복이나 보호 설정 해제로 우회하지 않는다. 막힌 작업과 의존 작업만 보류하고 허가된 독립 작업은 계속한다.
 - 검증은 실행 수·건너뜀·종료 코드와 요청한 동작의 결과로 판단한다. 0개 실행·과거 로그·다른 빌드의 통과·모델의 완료 문구를 현재 작업의 성공 증거로 삼지 않는다. 실패한 검사를 삭제하거나 요구와 무관하게 기대값을 바꿔 통과시키지 않는다.
-- 수락 조건을 충족하면 소유 CUA 세션 등 임시 자원을 정리하고 최종 보고 후 종료한다. 중지·취소·완료 뒤 늦은 알림이나 압축이 새 작업 허가가 되지 않는다. 저장·설치·MCP 부작용이 취소만으로 롤백됐다고 가정하지 않는다. 자기 추론 서버의 재시작은 제공된 관리 도구와 체크포인트가 있을 때만 수행하고, 없으면 셸에서 자기 서버를 종료하지 않는다."""
+- 수락 조건을 충족하면 소유한 화면 조작 세션 등 임시 자원을 정리하고 최종 보고 후 종료한다. 중지·취소·완료 뒤 늦은 알림이나 압축이 새 작업 허가가 되지 않는다. 저장·설치·MCP 부작용이 취소만으로 롤백됐다고 가정하지 않는다. 자기 추론 서버의 재시작은 제공된 관리 도구와 체크포인트가 있을 때만 수행하고, 없으면 셸에서 자기 서버를 종료하지 않는다."""
 
 SHARED_PLANNING = ('클라이언트가 작업 목록·계획 도구를 제공하면 파일을 바꾸거나 여러 단계로 진행되는 작업에서 '
                    '처음에 전체 목록을 만들되 처음에는 딱 하나만 진행 중이고 나머지는 대기이며, 단계가 끝날 때마다 '
@@ -37,9 +37,9 @@ NATIVE_EXECUTION = """## Claude 실행·완료
 - Claude Desktop Code에서 계획을 유지했거나 파일을 바꾸거나 도구·명령을 실행한 턴은 최종 답변 전에 사용 가능한 `mcp__ccd_turn__wrap_up`을 호출한다. 2~3문장 recap에 현재 상태와 미완료·미검증 항목을 담는다. 완료 도구의 추가 선택이 불필요하면 recap만 전달하고, 선택이 필요할 때만 실제 도구 스키마의 선택지를 사용한다. 해당 앱 도구가 없는 CLI에서는 호출한 척하지 않는다.
 - {planning}
 
-## CUA·권한
+## GUI 조작·권한
 
-{cua_access} {cua_input_policy} 현재 세션의 승인 상태를 다른 세션이나 작업에 공유하지 않는다. 현재 계정에서 권한이 부족하거나 실제 사용자 확인을 기다리는 단계는 이유·필요한 행동·소유 상태를 기록하고 종속 작업만 보류한다. 이미 완료된 작업을 늦은 승인으로 중복 실행하거나 무기한 기다리지 않는다."""
+{gui_access} {gui_input_policy} 현재 세션의 승인 상태를 다른 세션이나 작업에 공유하지 않는다. 현재 계정에서 권한이 부족하거나 실제 사용자 확인을 기다리는 단계는 이유·필요한 행동·소유 상태를 기록하고 종속 작업만 보류한다. 이미 완료된 작업을 늦은 승인으로 중복 실행하거나 무기한 기다리지 않는다."""
 
 COMPACT_RESUME = ('압축은 작업 완료나 새 실행 허가가 아니다. 최신 요청·금지·기존 체크포인트와 실제 파일·diff·'
                   '소유 작업 상태를 대조하고 미완료 범위만 이어간다. 유효한 구현·검증을 처음부터 반복하거나 '
@@ -113,9 +113,11 @@ def guidance(root=ROOT, profile=PROFILE, *, lazy_cua_rea=False):
     })
     replacements = {
         '실행·중복 방지·검증은 `STRATA_SESSION_RECOVERY_KO.md`, GUI는 CUA 지침을 따른다.':
-            '실행·검증과 GUI 처리는 아래 Claude 실행·완료 및 CUA·권한 지침을 따른다.',
+            '실행·검증과 GUI 처리는 아래 Claude 실행·완료 및 GUI 조작·권한 지침을 따른다.',
         '실행·중복 방지·검증은 `STRATA_SESSION_RECOVERY_KO.md`, GUI는 CUA·권한 지침을 따른다.':
-            '실행·검증과 GUI 처리는 아래 Claude 실행·완료 및 CUA·권한 지침을 따른다.',
+            '실행·검증과 GUI 처리는 아래 Claude 실행·완료 및 GUI 조작·권한 지침을 따른다.',
+        '실행·중복 방지·검증은 `STRATA_SESSION_RECOVERY_KO.md`, GUI는 조작·권한 지침을 따른다.':
+            '실행·검증과 GUI 처리는 아래 Claude 실행·완료 및 GUI 조작·권한 지침을 따른다.',
         '`rea_analysis`에 읽기 전용 증거 수집을 맡긴다.':
             '실제 제공된 REA MCP 도구로 읽기 전용 증거를 수집한다.',
         '에이전트가 별도 대상 프로젝트에 구현한다.':
@@ -123,7 +125,7 @@ def guidance(root=ROOT, profile=PROFILE, *, lazy_cua_rea=False):
         '실행 종료 기준은 복구 지침을 따르며':
             '실행 종료 기준은 아래 Claude 실행 지침을 따르며',
         '입력·오류 처리는 GUI 지침을 따른다.':
-            '입력·오류 처리는 아래 CUA 지침을 따른다.',
+            '입력·오류 처리는 아래 GUI 조작·권한 지침을 따른다.',
     }
     for original, replacement in replacements.items():
         common = common.replace(original, replacement)
@@ -132,17 +134,17 @@ def guidance(root=ROOT, profile=PROFILE, *, lazy_cua_rea=False):
     current = current.replace('16000자는 한 write 호출의 크기이며 최종 파일 크기나 모듈 분할 기준이 아니다. ', '')
     shared_recovery = shared_sections(recovery, {'장기 개발·유지보수', 'MCP·컨텍스트', '압축·재개'})
     shared_recovery = shared_recovery.replace(
-        'GUI 입력은 GUI 지침을 따른다.', 'GUI 입력은 아래 CUA·권한 지침을 따른다.')
+        'GUI 입력은 GUI 지침을 따른다.', 'GUI 입력은 아래 GUI 조작·권한 지침을 따른다.')
     paths = '\n'.join(f'- {kind}: `{(profile/"guidance"/(kind+".md")).as_posix()}`'
                       for kind in [*ENGINE_RULES, 'desktop'])
-    cua_access = (
-        'GUI가 필요한 경우에만 `agent-tools.search_tools`를 `server="cua-driver"`로 호출한다. '
+    gui_access = (
+        'GUI가 필요한 경우에만 `agent-tools.search_tools`를 `server="agent-desktop"`로 호출한다. '
         '반환된 정확한 도구 이름과 스키마만 `agent-tools.call_tool`로 실행한다. '
-        '자식 CUA 서버를 직접 호출하거나 검색 결과에 없는 도구를 추측하지 않는다.'
+        '자식 서버를 직접 호출하거나 검색 결과에 없는 도구를 추측하지 않는다.'
         if lazy_cua_rea else
-        'GUI가 필요한 경우에만 직접 연결된 `cua-driver` MCP를 사용한다.'
+        'GUI가 필요한 경우에만 직접 연결된 `agent-desktop` MCP를 사용한다.'
     )
-    execution = NATIVE_EXECUTION.format(cua_access=cua_access, cua_input_policy=CUA_INPUT_POLICY,
+    execution = NATIVE_EXECUTION.format(gui_access=gui_access, gui_input_policy=GUI_INPUT_POLICY,
                                         client_execution=CLIENT_EXECUTION, planning=SHARED_PLANNING)
     return '\n\n'.join([
         MANAGED, '# Strata용 Claude Code 지침',

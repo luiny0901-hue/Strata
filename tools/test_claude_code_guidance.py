@@ -86,7 +86,7 @@ class ProfessionalGuidanceTests(unittest.TestCase):
                 self.assertIn(contract, guide)
         self.assertNotIn('`rea_analysis`', _codex_guide())
         self.assertNotIn('GUI·역분석·웹 검색이 필요할 때만', _codex_guide())
-        self.assertIn('웹 검색은 CUA·REA 하위 검색이 아니라 별도 MCP', _codex_guide())
+        self.assertIn('웹 검색은 등록 서버의 하위 검색이 아니라 별도 MCP', _codex_guide())
         self.assertIn('이 환경은 구독 없이 사용하는 것을 전제로 하므로', _codex_guide())
         self.assertIn('요금제에 의존하는 hosted 내장 검색을 웹검색 기본이나', _codex_guide())
         self.assertIn('다른 경로는 허용된 공식 HTTP 조회뿐이고', _codex_guide())
@@ -360,20 +360,21 @@ class ProfessionalGuidanceTests(unittest.TestCase):
                 guide = assets['CLAUDE.md']
                 self.assertFalse('`STRATA_SESSION_RECOVERY_KO.md`' in guide,
                                  'Installed policy refers to an unshipped source template')
-                self.assertIn('실행·검증과 GUI 처리는 아래 Claude 실행·완료 및 CUA·권한 지침을 따른다.', guide)
+                self.assertIn('실행·검증과 GUI 처리는 아래 Claude 실행·완료 및 GUI 조작·권한 지침을 따른다.', guide)
                 self.assertEqual(guide.count('## Claude 실행·완료\n'), 1)
-                self.assertEqual(guide.count('## CUA·권한\n'), 1)
+                self.assertEqual(guide.count('## GUI 조작·권한\n'), 1)
                 self.assertNotIn('GUI 입력은 GUI 지침을 따른다.', guide)
-                self.assertIn('GUI 입력은 아래 CUA·권한 지침을 따른다.', guide)
+                self.assertIn('GUI 입력은 아래 GUI 조작·권한 지침을 따른다.', guide)
 
-    def test_cua_guidance_matches_direct_and_lazy_mcp_delivery(self):
+    def test_gui_guidance_matches_direct_and_lazy_mcp_delivery(self):
         direct = policy.guidance(lazy_cua_rea=False)
         lazy = policy.guidance(lazy_cua_rea=True)
-        self.assertIn('직접 연결된 `cua-driver` MCP', direct)
+        self.assertIn('직접 연결된 `agent-desktop` MCP', direct)
         self.assertNotIn('agent-tools.search_tools', direct)
-        self.assertIn('`agent-tools.search_tools`를 `server="cua-driver"`로 호출', lazy)
+        self.assertIn('`agent-tools.search_tools`를 `server="agent-desktop"`로 호출', lazy)
         self.assertIn('`agent-tools.call_tool`로 실행', lazy)
-        self.assertNotIn('직접 연결된 `cua-driver` MCP', lazy)
+        self.assertNotIn('직접 연결된 `agent-desktop` MCP', lazy)
+        self.assertNotIn('cua', lazy)
 
     def test_desktop_guide_uses_the_existing_source_and_is_not_in_every_prompt(self):
         assets = policy.managed_guidance(self.project)

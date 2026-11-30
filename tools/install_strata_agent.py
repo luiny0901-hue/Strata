@@ -18,10 +18,8 @@ from urllib.request import Request, HTTPRedirectHandler, build_opener
 
 ROOT = Path(__file__).resolve().parents[1]
 OPENCODEX_PACKAGE = '@bitkyc08/opencodex@2.92.0'
+AGENT_DESKTOP_PACKAGE = 'agent-desktop'
 REA_PACKAGE = 'rea-agents@6.7.0'
-CUA_VERSION = '0.36.0'
-CUA_PS = 'https://cua.ai/driver/install.ps1'
-CUA_SH = 'https://cua.ai/driver/install.sh'
 MINIMAL_KEYS_BEGIN = '# BEGIN strata-minimal-keys:v1'
 MINIMAL_KEYS_END = '# END strata-minimal-keys:v1'
 MINIMAL_TABLE_BEGIN = '# BEGIN strata-minimal-provider:v1'
@@ -80,20 +78,6 @@ def install_lock(home):
         finally:
             if os.name == 'nt':
                 handle.seek(0); msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
-
-
-def download_script(url, directory, name):
-    if url not in (CUA_PS, CUA_SH):
-        raise ValueError('알려진 CUA 공식 설치 주소만 사용합니다.')
-    with build_opener().open(url, timeout=60) as response:
-        if not response.url.startswith('https://'):
-            raise ValueError('설치 파일은 HTTPS만 사용합니다.')
-        data = response.read(2*1024*1024+1)
-    if not data or len(data) > 2*1024*1024:
-        raise ValueError('설치 스크립트 크기를 확인할 수 없습니다.')
-    path = Path(directory)/name
-    path.write_bytes(data)
-    return path
 
 
 def npm_command(npx=False):
@@ -213,27 +197,16 @@ class Installer:
                                                   node_ready))
         self.step('Claude Desktop', lambda: self.package('Anthropic.Claude' if self.platform == 'win32' else 'claude',
                                                          self.claude_installed))
-        def cua():
-            from tools.claude_opencodex_client import local_cua_executable, read_json
-            configured = read_json(self.home/'.claude/strata-mcp.json', {}).get('mcpServers', {}).get('cua-driver', {}).get('env', {}).get('CUA_DRIVER_EXE')
-            try:
-                local_cua_executable(configured)
-                print('기존 CUA Driver를 재사용합니다.')
+        def agent_desktop():
+            from tools.claude_opencodex_client import default_agent_desktop_entry
+            if default_agent_desktop_entry():
+                print('기존 agent-desktop을 재사용합니다.')
                 return
-            except ValueError:
-                if os.environ.get('STRATA_CUA_DRIVER_EXE'):
-                    raise  # An invalid explicit override is never fixed by installing elsewhere.
-            environment = dict(os.environ)
-            environment.setdefault('CUA_DRIVER_RS_VERSION', CUA_VERSION)
-            with tempfile.TemporaryDirectory(prefix='strata-cua-install-') as directory:
-                if self.platform == 'win32':
-                    script = download_script(CUA_PS, directory, 'install.ps1')
-                    self.mutate(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script], env=environment)
-                else:
-                    self.mutate(['bash', download_script(CUA_SH, directory, 'install.sh')], env=environment)
+            self.mutate([*npm_command(), 'install', '--global', AGENT_DESKTOP_PACKAGE])
             refresh_path()
-            local_cua_executable()
-        self.step('CUA Driver', cua)
+            if not default_agent_desktop_entry():
+                raise Pending('agent-desktop 설치 후 npm 전역 경로에서 실행 파일을 찾지 못했습니다.')
+        self.step('agent-desktop', agent_desktop)
         def ocx():
             if ocx_command(self.home):
                 print('기존 OpenCodex를 재사용합니다.')
@@ -501,7 +474,7 @@ class Installer:
         self.state['status'] = 'configured'
         self.save()
         print('\n경량 연결 설정 완료. Codex CLI·ChatGPT Desktop(Codex 모드)의 새 세션과 새 터미널에서 사용하세요.')
-        print('Node·OpenCodex·Claude Desktop·CUA는 설치하지 않았습니다. 전 기능이 필요하면 같은 설치기에서 전체 설치를 선택하세요.')
+        print('Node·OpenCodex·Claude Desktop·agent-desktop은 설치하지 않았습니다. 전 기능이 필요하면 같은 설치기에서 전체 설치를 선택하세요.')
 
     def client(self, connection=None, ssh_host=None, mode='full'):
         if mode == 'minimal':
@@ -515,7 +488,7 @@ class Installer:
         print('\n설치·연결 설정 완료. Claude Desktop Code의 새 세션에서 사용하세요.')
         print('폴더 신뢰·최초 MCP 확인·OS 권한과 실제 GUI 조작은 별도 확인이 필요합니다.')
         if self.platform == 'darwin':
-            print('CUA의 접근성·화면 기록 권한은 직접 허용하세요: cua-driver permissions grant')
+            print('agent-desktop의 접근성·화면 기록 권한이 필요하면 macOS 시스템 설정에서 직접 허용하세요.')
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -596,7 +569,7 @@ def main(argv=None):
         return 2
     if args.plan:
         steps = (['서버 주소·API 키 확인', 'Codex 설정(직결)', 'Codex 지침'] if role == 'client' and mode == 'minimal' else
-                 ['Python', 'Node.js', 'Claude Desktop', 'CUA Driver', 'OpenCodex', 'REA', '서버 연결', '기존 Claude 설정기']
+                 ['Python', 'Node.js', 'Claude Desktop', 'agent-desktop', 'OpenCodex', 'REA', '서버 연결', '기존 Claude 설정기']
                  if role == 'client' else
                  ['Python 가상환경', '서버 의존성', 'Visual C++ 실행 환경(Windows)', 'NVIDIA 드라이버 확인·GPU 선택', '동일 포크·모델·Pack 복구 확인', '기존 프로필 준비'])
         print(json.dumps({'platform': sys.platform, 'role': role, 'mode': mode if role == 'client' else None,

@@ -64,7 +64,7 @@ class DispatcherBoundsTests(unittest.TestCase):
         self.child.write_text(CHILD, encoding='utf-8')
 
     def server(self, mode):
-        server = lazy.ChildServer('cua-driver', [sys.executable, str(self.child), mode])
+        server = lazy.ChildServer('gui', [sys.executable, str(self.child), mode])
         self.addCleanup(server.close)
         return server
 
@@ -93,7 +93,7 @@ class DispatcherBoundsTests(unittest.TestCase):
                 writes.append(value)
             def flush(self):
                 raise OSError('fixture lost delivery acknowledgement')
-        server = lazy.ChildServer('cua-driver', ['fixture-no-process-started'])
+        server = lazy.ChildServer('gui', ['fixture-no-process-started'])
         server.process = SimpleNamespace(stdin=FailedFlush(), poll=lambda: None)
         server.discovered.add('run')
         with self.assertRaisesRegex(lazy.DispatcherError, 'input closed'):
@@ -105,11 +105,11 @@ class DispatcherBoundsTests(unittest.TestCase):
     def test_invalid_call_ids_never_dispatch_synchronously(self):
         executed = []
         child = SimpleNamespace(call=lambda *_args: executed.append(True) or {})
-        dispatcher = lazy.Dispatcher({'cua-driver':child})
+        dispatcher = lazy.Dispatcher({'gui':child})
         for rid in ([], {}, None, True, 1.5):
             with self.subTest(rid=rid):
                 response = dispatcher.handle({'jsonrpc':'2.0','id':rid,'method':'tools/call',
-                    'params':{'name':'call_tool','arguments':{'server':'cua-driver','name':'run','arguments':{}}}})
+                    'params':{'name':'call_tool','arguments':{'server':'gui','name':'run','arguments':{}}}})
                 self.assertIsNotNone(response)
                 self.assertEqual(response.get('error',{}).get('code'), -32600)
         self.assertEqual(executed, [])

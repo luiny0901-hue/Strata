@@ -1,4 +1,4 @@
-"""Validate the Claude-owned source for the local MCP dispatcher (CUA/REA plus toolset servers)."""
+"""Validate the Claude-owned source for the local MCP dispatcher (REA plus toolset servers)."""
 from __future__ import annotations
 
 import json
@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 
-MANAGED_SERVER_NAMES = ("cua-driver", "rea", "strata-maintenance")
+MANAGED_SERVER_NAMES = ("rea", "strata-maintenance")
 TOOLSET_NAME = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*$")
 
 
@@ -37,7 +37,7 @@ def normalize_toolsets(raw_toolsets: object) -> dict:
     return toolsets
 
 
-def normalize(document: object, *, require_gui_or_rea: bool = True) -> dict:
+def normalize(document: object, *, require_rea: bool = True) -> dict:
     """Return only validated Claude stdio server entries owned by this integration."""
     if not isinstance(document, dict) or not isinstance(document.get("mcpServers"), dict):
         raise ValueError("Claude MCP 설정에는 mcpServers 객체가 필요합니다.")
@@ -58,17 +58,17 @@ def normalize(document: object, *, require_gui_or_rea: bool = True) -> dict:
         if env:
             normalized["env"] = dict(env)
         output[name] = normalized
-    if require_gui_or_rea and not ({"cua-driver", "rea"} & output.keys()):
-        raise ValueError("Claude MCP 설정에 활성 CUA 또는 REA 서버가 없습니다.")
+    if require_rea and "rea" not in output:
+        raise ValueError("Claude MCP 설정에 활성 REA 서버가 없습니다.")
     normalized = {"mcpServers": output}
     if "toolsetServers" in document:
         normalized["toolsetServers"] = normalize_toolsets(document["toolsetServers"])
     return normalized
 
 
-def read(path: Path, *, require_gui_or_rea: bool = True) -> dict:
+def read(path: Path, *, require_rea: bool = True) -> dict:
     try:
         document = json.loads(path.read_text(encoding="utf-8-sig"))
     except (OSError, ValueError) as exc:
         raise ValueError(f"Claude 전용 MCP 설정을 읽을 수 없습니다: {type(exc).__name__}") from None
-    return normalize(document, require_gui_or_rea=require_gui_or_rea)
+    return normalize(document, require_rea=require_rea)

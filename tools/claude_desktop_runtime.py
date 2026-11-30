@@ -1,7 +1,7 @@
 """Windows lifecycle adapter for one checkpointed Claude Desktop restart.
 
 Uses Windows Restart Manager and the installed native Claude Code --resume.
-Restores the existing conversation by its link or configured background CUA.
+Restores the existing conversation by its link or configured agent-desktop restoration.
 No physical pointer/keyboard injection or debug port.
 """
 from __future__ import annotations
@@ -654,7 +654,7 @@ class DesktopRuntime:
         command.append(prompt)
         env = dict(os.environ)
         for name in list(env):
-            if name.startswith(('ANTHROPIC_', 'OPENCODE_', 'STRATA_CUA_TASK_', 'CLAUDE_DESKTOP_', 'CLAUDE_CODE_HOST_')) or name in (
+            if name.startswith(('ANTHROPIC_', 'OPENCODE_', 'CLAUDE_DESKTOP_', 'CLAUDE_CODE_HOST_')) or name in (
                     'CLAUDECODE', 'CLAUDE_CONFIG_DIR', 'CLAUDE_CODE_SESSION_ID', 'CLAUDE_CODE_ENTRYPOINT',
                     'CLAUDE_CODE_OAUTH_TOKEN', 'CLAUDE_CODE_RETRY_WATCHDOG', 'STRATA_SUPERVISOR_CHILD',
                     'CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CODE_USE_VERTEX', 'CLAUDE_CODE_USE_FOUNDRY'):
@@ -689,7 +689,7 @@ class DesktopRuntime:
     def reopen(self, binding):
         self.system.launch(binding['desktop_session_id'])
         started = time.monotonic(); deadline = started + 45
-        cua_attempted = False
+        restore_attempted = False
         while time.monotonic() < deadline:
             try:
                 package = self.system.discover(self.config.get('package_family'))
@@ -698,16 +698,16 @@ class DesktopRuntime:
                 if (current != binding['desktop_identity'] and row.get('sessionId') == binding['desktop_session_id']
                         and row.get('lastFocusedAt', 0) > binding.get('focused_before', 0)):
                     return
-                if (not cua_attempted and time.monotonic()-started >= 8
-                        and self.config.get('ui_restore') == 'configured_cua_background'):
-                    cua_attempted = True
-                    self._restore_cua(binding, current, deadline)
+                if (not restore_attempted and time.monotonic()-started >= 8
+                        and self.config.get('ui_restore') == 'configured_agent_desktop'):
+                    restore_attempted = True
+                    self._restore_conversation(binding, current, deadline)
             except (ValueError, OSError):
                 pass
             time.sleep(0.5)
         raise ValueError('Desktop launch was requested once; exact session focus was not confirmed')
 
-    def _restore_cua(self, binding, desktop, deadline):
+    def _restore_conversation(self, binding, desktop, deadline):
         client = Path(self.config['client_root']).resolve()
         helper = regular(client/'tools/claude_desktop_restore.py', root=client)
         python = regular(self.config['client_python'])
@@ -776,7 +776,7 @@ def configure(home=None):
         if not isinstance(previous, dict) or previous.get('owner') != 'strata-desktop-restart':
             raise ValueError('Existing Desktop restart configuration is not owned by this setup')
     config = {'version': 1, 'owner': 'strata-desktop-restart', 'enabled': True, 'package_family': package['family'],
-              'user_data_dir': str(user_data.resolve()), 'ui_restore': 'configured_cua_background',
+              'user_data_dir': str(user_data.resolve()), 'ui_restore': 'configured_agent_desktop',
               'client_root': str(ROOT), 'client_python': str(Path(sys.executable).resolve())}
     backup, changed = publish_files({target: json.dumps(config, ensure_ascii=False, indent=2)+'\n'},
                                     home/'.claude', {target: before})

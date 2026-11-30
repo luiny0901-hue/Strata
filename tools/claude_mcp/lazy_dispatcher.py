@@ -1,8 +1,8 @@
-"""On-demand access to configured MCP servers (CUA, REA, toolsets) and optional public web search.
+"""On-demand access to configured MCP servers (REA, toolsets) and optional public web search.
 
 The parent exposes two small tools. A child MCP server is started only when
 search_tools selects it; tools/call accepts names returned by that search.
-Managed servers are cua-driver/rea; additional toolset servers come from the config's toolsetServers block.
+Managed servers are rea; the GUI agent and additional toolset servers come from the config's toolsetServers block.
 """
 from __future__ import annotations
 
@@ -52,7 +52,6 @@ QUERY_ALIASES = {
 }
 
 SERVER_SUMMARIES = {
-    "cua-driver": "GUI observation or interaction only",
     "rea": "reverse engineering a built program or application only",
 }
 
@@ -392,9 +391,8 @@ def configured_servers(config_path: Path) -> dict[str, ChildServer]:
     document = mcp_config.read(config_path)
     projected = document.get("mcpServers", {})
     result = {}
-    for name in ("cua-driver", "rea"):
-        row = projected.get(name)
-        if not isinstance(row, dict):
+    for name, row in projected.items():
+        if name == "strata-maintenance" or not isinstance(row, dict):
             continue
         command = [row.get("command"), *row.get("args", [])]
         if not isinstance(command[0], str) or not all(isinstance(part, str) for part in command):
@@ -407,7 +405,7 @@ def configured_servers(config_path: Path) -> dict[str, ChildServer]:
         command = [row.get("command"), *row.get("args", [])]
         result[name] = ChildServer(name, command, row.get("env", {}), summary=row.get("summary"))
     if not result:
-        raise DispatcherError("Claude MCP config has no enabled local CUA or REA server")
+        raise DispatcherError("Claude MCP config has no enabled local REA or toolset server")
     return result
 
 
@@ -507,7 +505,7 @@ class Dispatcher:
                 "capabilities": {"tools": {"listChanged": False}},
                 "serverInfo": {"name": "strata-agent-tools", "version": "1.0.0"},
                 "instructions": (
-                    "Use CUA only for requested GUI observation or interaction, REA only for reverse engineering "
+                    "Use agent-desktop only for requested GUI observation or interaction, REA only for reverse engineering "
                     "existing built applications, and each other registered toolset server only for its advertised purpose. "
                     + ("웹검색이 필요하면 이 MCP의 web_search를 내장 WebSearch·web.run·search_service_web_run, "
                        "브라우저·셸 검색보다 먼저 직접 호출하세요. search_tools·call_tool은 등록 서버 카탈로그 전용입니다. "

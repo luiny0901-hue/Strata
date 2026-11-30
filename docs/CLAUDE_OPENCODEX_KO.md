@@ -17,21 +17,21 @@ Claude Code 기본 모델은 `strata/qwen3.8-flash-next-unsloth-ud-iq4_xs`입니
 
 `run-claude-opencodex.bat`와 `run-claude-opencodex.sh`는 선택형 **터미널 CLI** 실행기이며 Claude Desktop Code 화면을 열지 않습니다. Desktop Code는 앱에서 폴더와 세션을 직접 선택해 시작합니다. Code의 MCP 연결은 Claude Desktop의 일반 채팅 앱 설정인 `claude_desktop_config.json`과 별개로, `~/.claude.json`의 사용자 범위 및 프로젝트 전용(local scope) MCP를 사용합니다.
 
-설정 재적용은 Windows에서 `setup-claude-opencodex.bat`, macOS/Linux에서 `bash setup-claude-opencodex.sh`를 실행합니다. Strata 모델 선택은 OpenCodex 설정에서 읽고, CUA·REA·유지보수 MCP의 정본은 Claude 소유 파일 `~/.claude/strata-mcp.json`에서 읽습니다. 다른 PC에서 Claude 형식 MCP 파일을 가져오려면 `--mcp-config "Claude MCP 파일 경로"`를 지정합니다. 설정기는 저장소의 CUA MCP·정책 및 REA 실행기 경로를 현재 체크아웃으로 바꿉니다. Node.js·CUA Driver·REA 런타임은 해당 PC에서 준비되어 있어야 합니다. 프록시나 모델 조회 실패 시 다른 공급자로 임의 전환하지 않습니다. Windows 실행기는 명시된 `STRATA_CLAUDE_PYTHON`, 저장소 Python 환경, `%USERPROFILE%\Strata\.venv`, 시스템 Python 순서로 찾습니다. 설정기는 이전 프로필에서 쓰던 Python 경로가 여전히 존재하면 `py -3`처럼 다른 인터프리터로 호출해도 기존 경로를 유지합니다. 새 PC이거나 저장 경로가 사라진 경우에는 설정기를 실행한 Python을 사용합니다. 실행기를 바꾸려면 `STRATA_CLAUDE_PYTHON`을 명시하고, 그 값이 유효하지 않으면 프로필을 덮어쓰지 않고 오류를 냅니다.
+설정 재적용은 Windows에서 `setup-claude-opencodex.bat`, macOS/Linux에서 `bash setup-claude-opencodex.sh`를 실행합니다. Strata 모델 선택은 OpenCodex 설정에서 읽고, REA·유지보수 MCP의 정본과 도구 서버 목록은 Claude 소유 파일 `~/.claude/strata-mcp.json`에서 읽습니다. 다른 PC에서 Claude 형식 MCP 파일을 가져오려면 `--mcp-config "Claude MCP 파일 경로"`를 지정합니다. 설정기는 저장소의 REA 실행기 경로를 현재 체크아웃으로 바꿉니다. Node.js와 REA 런타임은 해당 PC에서 준비되어 있어야 하고, 화면 조작 서버(agent-desktop)는 설정기가 npm으로 전역 설치합니다. 프록시나 모델 조회 실패 시 다른 공급자로 임의 전환하지 않습니다. Windows 실행기는 명시된 `STRATA_CLAUDE_PYTHON`, 저장소 Python 환경, `%USERPROFILE%\Strata\.venv`, 시스템 Python 순서로 찾습니다. 설정기는 이전 프로필에서 쓰던 Python 경로가 여전히 존재하면 `py -3`처럼 다른 인터프리터로 호출해도 기존 경로를 유지합니다. 새 PC이거나 저장 경로가 사라진 경우에는 설정기를 실행한 Python을 사용합니다. 실행기를 바꾸려면 `STRATA_CLAUDE_PYTHON`을 명시하고, 그 값이 유효하지 않으면 프로필을 덮어쓰지 않고 오류를 냅니다.
 
-### CUA·REA 도구를 필요할 때만 불러오기
+### GUI·REA 도구를 필요할 때만 불러오기
 
-기본 설정은 CUA와 REA 전체 스키마를 미리 올리지 않는 on-demand 방식입니다. `setup-claude-opencodex.bat` 또는 `bash setup-claude-opencodex.sh`를 실행하면 `agent-tools` 검색·호출 도구 두 개만 등록합니다. 모델이 `search_tools`에서 `cua-driver` 또는 `rea`와 구체적인 검색어를 선택해야 해당 서버가 시작되고, 검색 결과에 포함된 정확한 도구만 `call_tool`로 실행할 수 있습니다. CUA는 실제 GUI 작업에, REA는 기존 바이너리·프로그램 역분석에 사용하고 일반 소스 분석은 Claude의 파일 도구를 사용합니다. CUA/REA 실행 결과의 이미지·구조화 데이터는 원본 MCP 응답 그대로 전달합니다. 이전처럼 전체 도구를 직접 등록하려면 `--direct-cua-rea`를 명시합니다.
+기본 설정은 화면 조작과 REA 전체 스키마를 미리 올리지 않는 on-demand 방식입니다. `setup-claude-opencodex.bat` 또는 `bash setup-claude-opencodex.sh`를 실행하면 `agent-tools` 검색·호출 도구 두 개만 등록합니다. 모델이 `search_tools`에서 `agent-desktop` 또는 `rea`와 구체적인 검색어를 선택해야 해당 서버가 시작되고, 검색 결과에 포함된 정확한 도구만 `call_tool`로 실행할 수 있습니다. agent-desktop은 실제 GUI 조작에, REA는 기존 바이너리·프로그램 역분석에 사용하고 일반 소스 분석은 Claude의 파일 도구를 사용합니다. 실행 결과의 이미지·구조화 데이터는 원본 MCP 응답 그대로 전달합니다. 이전처럼 전체 도구를 직접 등록하려면 `--direct-cua-rea`를 명시합니다(옵션 이름은 호환용으로 유지됩니다).
 
-이 모드는 `~/.claude.json`의 관리된 CUA/REA 항목만 교체하며 다른 MCP는 보존합니다. Strata 유지보수 연결은 이 저장소 프로젝트의 local scope에만 등록합니다. 변경 전 설정 백업과 영수증을 자동으로 남깁니다. 직접 연결 방식으로 전환하려면 `--direct-cua-rea`를 사용합니다. 현재 진행 중인 Claude 세션에는 적용되지 않으므로 새 Code 세션에서 `/mcp`와 `/context`를 확인합니다. 도구 실행 취소가 들어오면 자식 MCP에도 취소를 전달하지만 작업이 이미 끝났는지 보장할 수 없으므로 결과가 모호하면 상태를 확인하기 전 재실행하지 않습니다.
+이 모드는 `~/.claude.json`의 관리된 로컬 MCP 항목만 교체하며 다른 MCP는 보존합니다. Strata 유지보수 연결은 이 저장소 프로젝트의 local scope에만 등록합니다. 변경 전 설정 백업과 영수증을 자동으로 남깁니다. 직접 연결 방식으로 전환하려면 `--direct-cua-rea`를 사용합니다. 현재 진행 중인 Claude 세션에는 적용되지 않으므로 새 Code 세션에서 `/mcp`와 `/context`를 확인합니다. 도구 실행 취소가 들어오면 자식 MCP에도 취소를 전달하지만 작업이 이미 끝났는지 보장할 수 없으므로 결과가 모호하면 상태를 확인하기 전 재실행하지 않습니다.
 
-기본 설정은 읽기 전용 `mcp__agent-tools__search_tools`를 허용해 on-demand 도구 검색의 반복 확인을 줄입니다. Claude 소유 MCP 파일에 실제 `strata-maintenance` 연결이 준비된 경우에는 `environment_status`, `opencodex_service_status`, `restart_status`만 각각 허용해 환경 확인의 반복 확인도 줄입니다. 이 세 권한은 생성된 Claude 공통 설정에서 관리하며, 유지보수 MCP가 더 이상 구성되지 않으면 설정기가 자신이 추가했던 규칙만 제거합니다. 사용자가 소유한 기존 규칙은 보존합니다. CUA/REA 실행 도구 `mcp__agent-tools__call_tool` 및 상태를 바꾸는 `restart_strata`, `cancel_restart`에 대해서는 설정기가 개별 `allow` 규칙을 추가하지 않습니다. 실제 실행 승인은 Claude Code 세션 모드, 프로젝트별 설정, Desktop 앱 확인의 영향을 별도로 받으므로 새 세션에서 확인해야 합니다. `--direct-cua-rea`에서는 검색 규칙을 추가하지 않지만, 유지보수 서버가 있으면 위의 읽기 전용 유지보수 규칙은 그대로 적용합니다.
+기본 설정은 읽기 전용 `mcp__agent-tools__search_tools`를 허용해 on-demand 도구 검색의 반복 확인을 줄입니다. Claude 소유 MCP 파일에 실제 `strata-maintenance` 연결이 준비된 경우에는 `environment_status`, `opencodex_service_status`, `restart_status`만 각각 허용해 환경 확인의 반복 확인도 줄입니다. 이 세 권한은 생성된 Claude 공통 설정에서 관리하며, 유지보수 MCP가 더 이상 구성되지 않으면 설정기가 자신이 추가했던 규칙만 제거합니다. 사용자가 소유한 기존 규칙은 보존합니다. 실행 도구 `mcp__agent-tools__call_tool` 및 상태를 바꾸는 `restart_strata`, `cancel_restart`에 대해서는 설정기가 개별 `allow` 규칙을 추가하지 않습니다. 실제 실행 승인은 Claude Code 세션 모드, 프로젝트별 설정, Desktop 앱 확인의 영향을 별도로 받으므로 새 세션에서 확인해야 합니다. `--direct-cua-rea`에서는 검색 규칙을 추가하지 않지만, 유지보수 서버가 있으면 위의 읽기 전용 유지보수 규칙은 그대로 적용합니다.
 
 ### 유지보수 MCP를 사용할 때
 
 `strata-maintenance`는 설정기를 실행한 Strata 저장소 폴더에서만 불러옵니다. 일반 앱·게임 프로젝트와 앞으로 여는 새 프로젝트에는 이 서버를 등록하지 않습니다. 유지보수할 때는 Claude Desktop Code에서 해당 Strata 저장소를 작업 폴더로 열고 새 세션을 시작합니다. 그 프로젝트에서도 필요 없으면 `/mcp`에서 끄고, 다음 유지보수 때 다시 켭니다. 이 선택은 프로젝트별로 기억되며 설정 재적용도 사용자가 끈 상태를 보존합니다. 연결된 Git worktree에서는 현재 Claude Code가 사용하는 원본 저장소 경로의 프로젝트 설정을 공유합니다.
 
-설정기는 이전에 관리하던 사용자 전체 범위의 유지보수 연결을 프로젝트 전용으로 옮깁니다. CUA·REA의 on-demand 연결과 다른 사용자 MCP는 보존합니다. 설정 변경은 새 Code 세션에서 확인하고, 이미 진행 중인 작업 때문에 Strata·OpenCodex·Desktop을 재시작하지 않습니다. `doctor.mcp_delivery.maintenance`에서 등록 범위, 프로젝트 경로, 프로젝트 내 활성화 여부와 전체 프로젝트 등록 여부를 확인할 수 있습니다. 이 값은 저장된 설정 검사이며 현재 열린 화면의 연결 상태를 증명하지 않습니다.
+설정기는 이전에 관리하던 사용자 전체 범위의 유지보수 연결을 프로젝트 전용으로 옮깁니다. on-demand 연결과 다른 사용자 MCP는 보존합니다. 설정 변경은 새 Code 세션에서 확인하고, 이미 진행 중인 작업 때문에 Strata·OpenCodex·Desktop을 재시작하지 않습니다. `doctor.mcp_delivery.maintenance`에서 등록 범위, 프로젝트 경로, 프로젝트 내 활성화 여부와 전체 프로젝트 등록 여부를 확인할 수 있습니다. 이 값은 저장된 설정 검사이며 현재 열린 화면의 연결 상태를 증명하지 않습니다.
 
 ## Codex와 다른 클라이언트도 사용할 때
 
@@ -39,7 +39,7 @@ Claude 설정을 마친 뒤 `setup-claude-opencodex.bat clients`(Linux/macOS: `.
 
 ChatGPT 데스크톱에서 이 연결로 코딩하는 경로는 Codex 모드입니다. 현재 대화에서 Strata 모델과 작업 폴더를 확인하고, 공통 지침을 갱신한 뒤에는 새 대화에서 적용 여부를 확인합니다. 일반 채팅이나 연결 준비만으로 파일 수정·검증·장시간 무인 작업이 보장되지는 않습니다. [자율 작업 점검](STRATA_CLIENT_SETTINGS_20261028_KO.md#2026-11-01-자율-작업-점검)은 확인된 실행 범위와 남은 제약을 구분합니다.
 
-GUI 화면 조작이 필요한 경우는 네 경로(터미널 CLI·Desktop Code·Codex CLI·ChatGPT/Codex Desktop) 모두 agent-tools로 얻는 CUA만 사용합니다. Codex·ChatGPT Desktop이 자체 제공하는 Computer Use는 쓰지 않도록 `~/.codex/config.toml`의 OpenAI 번들 computer-use 플러그인 두 개를 껐고, Codex 공통 지침(`~/.codex/AGENTS.md`, `strata_client_settings.py` 생성)에도 사용 금지 문장을 넣었습니다. 설정 변경은 새로 시작하는 실행부터 적용되므로 데스크톱 앱은 재실행이 필요합니다. 2026-11-01에 `codex exec`로 agent-tools 검색→호출이 `list_windows`(창 122개)까지 도달하는 것을 확인했습니다.
+GUI 화면 조작이 필요한 경우는 네 경로(터미널 CLI·Desktop Code·Codex CLI·ChatGPT/Codex Desktop) 모두 agent-tools로 얻는 agent-desktop만 사용합니다. Codex·ChatGPT Desktop이 자체 제공하는 Computer Use는 쓰지 않도록 `~/.codex/config.toml`의 OpenAI 번들 computer-use 플러그인 두 개를 껐고, Codex 공통 지침(`~/.codex/AGENTS.md`, `strata_client_settings.py` 생성)에도 사용 금지 문장을 넣었습니다. 설정 변경은 새로 시작하는 실행부터 적용되므로 데스크톱 앱은 재실행이 필요합니다. 2026-11-01에 `codex exec`로 agent-tools 검색→호출이 `list_windows`(창 122개)까지 도달하는 것을 확인했습니다.
 
 ## 새 PC·재설치·외부 PC
 
@@ -50,7 +50,7 @@ GUI 화면 조작이 필요한 경우는 네 경로(터미널 CLI·Desktop Code�
 | Windows GPU 서버 | 기존 ON/OFF BAT·관리 실행기와 동일 포크/모델/Pack | 기존 실행 경로 확인, 재설치·GPU 재실행 미검증 |
 | Linux GPU 서버 | `SETUP-LINUX-SERVER.sh`와 ON/OFF `.sh` | 프로필·누락 파일 차단·준비 셸의 오프라인 검사, 실제 Linux 엔진 미검증 |
 | Windows 접속 PC | 로컬 OpenCodex + Claude Desktop Code + 로컬 MCP | 경로 이전·설정 생성·보존 검사, 새 PC 설치 미검증 |
-| Apple Silicon Mac 접속 PC | 로컬 OpenCodex + Claude Desktop Code + 로컬 MCP | Mac 경로·이전 규칙의 모의 검사, 실제 Mac 앱·CUA·접속 미검증 |
+| Apple Silicon Mac 접속 PC | 로컬 OpenCodex + Claude Desktop Code + 로컬 MCP | Mac 경로·이전 규칙의 모의 검사, 실제 Mac 앱·GUI 조작·접속 미검증 |
 
 접속 PC는 서버와 같은 OS일 필요가 없습니다. 프로젝트 파일과 GUI는 접속 PC에서 다루고 모델 요청만 서버로 보냅니다. 서버 프로젝트 파일까지 자동 복제·동기화하거나 서버 화면을 자동으로 원격 조작하는 구성은 아닙니다.
 
@@ -62,16 +62,16 @@ GUI 화면 조작이 필요한 경우는 네 경로(터미널 CLI·Desktop Code�
 
 ### 처음 한 번 준비
 
-1. 서버에는 기존 실행기·정확히 같은 포크 엔진·모델·Pack을 복원합니다. 접속 PC에는 [Claude Desktop](https://claude.com/download), Python 3.10 이상, Node.js LTS와 CUA Driver를 설치합니다. 서버만 운영하는 Linux에는 GUI용 CUA를 설치하지 않습니다.
+1. 서버에는 기존 실행기·정확히 같은 포크 엔진·모델·Pack을 복원합니다. 접속 PC에는 [Claude Desktop](https://claude.com/download), Python 3.10 이상, Node.js LTS를 설치합니다. 화면 조작 서버(agent-desktop)는 설치기가 npm으로 전역 설치합니다. 서버만 운영하는 Linux에는 GUI 조작 서버를 설치하지 않습니다.
 2. OpenCodex는 자체 [설치 안내](https://opencodex.me/getting-started/installation/)를 사용합니다. CLI 방식은 `npm install -g @bitkyc08/opencodex`이며 Node.js가 필요합니다. OpenCodex의 기존 서비스·GUI를 사용하고 이 저장소에서 다른 프록시나 서비스 관리자를 만들지 않습니다.
 3. 접속 PC의 OpenCodex에서 **이름이 `strata`인 공급자**를 설정합니다. 주소는 같은 PC면 `http://127.0.0.1:8080/v1`, 아래 터널이면 `http://127.0.0.1:18080/v1`입니다. 모델 ID는 서버가 실제 제공하는 ID를 고르고, API 키는 해당 서버의 키를 입력합니다. 모델·컨텍스트 조회로 준비 여부를 확인합니다.
 4. OpenCodex의 Claude Desktop 게이트웨이를 적용합니다. 설치된 OpenCodex의 `ocx claude desktop apply --gateway` 또는 같은 기능의 GUI를 사용합니다. Desktop은 **접속 PC의** OpenCodex `http://127.0.0.1:10100`으로 연결합니다. 서버의 10100 주소나 Strata 8080을 Desktop 게이트웨이에 혼용하지 않습니다.
-5. Windows는 `setup-claude-opencodex.bat`, Mac은 `bash setup-claude-opencodex.sh`를 실행합니다. 새 PC는 CUA·REA 기본 MCP 연결을 자동 생성합니다. 사용자 지정 MCP가 필요할 때만 `--mcp-config`를 추가합니다. Windows에서 `python`이 없고 `py -3`만 있어도 실행기를 사용할 수 있습니다. 명시한 Python이나 CUA 경로가 잘못되면 다른 실행 파일로 몰래 바꾸지 않습니다.
+5. Windows는 `setup-claude-opencodex.bat`, Mac은 `bash setup-claude-opencodex.sh`를 실행합니다. 새 PC는 REA 기본 MCP 연결을 자동 생성하고, agent-desktop이 설치돼 있으면 도구 서버로도 등록합니다. 사용자 지정 MCP가 필요할 때만 `--mcp-config`를 추가합니다. Windows에서 `python`이 없고 `py -3`만 있어도 실행기를 사용할 수 있습니다. 명시한 Python 경로가 잘못되면 다른 실행 파일로 몰래 바꾸지 않습니다.
 도구 지연 검색은 적용된 Desktop 프로필의 `toolSearchEnabled: true`와 새 세션의 실제 검색·호출로 확인합니다. CLI의 `ENABLE_TOOL_SEARCH`만으로 Desktop 연결을 증명하지 않습니다.
 
 6. `doctor`로 공통 연결과 `desktop_ready`를 구분해 확인하고, Claude Desktop Code의 새 세션에서 Strata 모델·262.1k·MCP를 확인합니다. 등록·저장 진단은 실제 도구 호출 성공이나 OS 권한 승인을 대신하지 않습니다.
 
-Mac에서 `.command`를 사용하려면 처음 한 번 `chmod +x setup-claude-opencodex.command` 후 실행할 수 있습니다. OS가 신뢰 확인을 요구하면 사람이 확인합니다. CUA의 [설치·권한 안내](https://cua.ai/docs/cua-driver/quickstart)에 따라 접근성·화면 기록을 허용해야 합니다. 기본 설치가 PATH에 없으면 `STRATA_CUA_DRIVER_EXE`에 이 Mac의 실행 파일 경로를 지정합니다. Windows `.exe` 경로는 사용하지 않습니다.
+Mac에서 `.command`를 사용하려면 처음 한 번 `chmod +x setup-claude-opencodex.command` 후 실행할 수 있습니다. OS가 신뢰 확인을 요구하면 사람이 확인합니다. 화면 조작(agent-desktop)은 macOS의 접근성·화면 기록 권한이 필요하면 시스템 설정에서 허용합니다.
 
 ### 외부 서버 연결
 
@@ -87,7 +87,7 @@ ssh -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCount
 
 이때 서버 Strata는 `127.0.0.1:8080`에서 실행해도 됩니다. 접속 PC OpenCodex 공급자 주소를 `http://127.0.0.1:18080/v1`로 맞추고 서버의 API 키를 사용합니다. 서버나 프록시의 포트를 인터넷에 직접 공개할 필요가 없습니다. [SSH 포트 전달의 동작](https://man.openbsd.org/ssh.1)을 참고하세요.
 
-터널의 로컬 포트가 이미 사용 중이면 위 명령은 실패하며 기존 프로세스를 종료하지 않습니다. 터널 또는 네트워크가 끊기면 요청 실패를 확인하고 복구 후 새 요청을 보냅니다. 연결이 끊긴 작업을 처음부터 자동 재실행하거나 SSH 호스트 키·로그인 확인을 우회하지 않습니다. CUA는 접속 PC의 화면을 조작하며 서버 화면을 조작하지 않습니다. 실행 환경 유지보수와 재시작은 대상 서버에서 별도로 수행합니다.
+터널의 로컬 포트가 이미 사용 중이면 위 명령은 실패하며 기존 프로세스를 종료하지 않습니다. 터널 또는 네트워크가 끊기면 요청 실패를 확인하고 복구 후 새 요청을 보냅니다. 연결이 끊긴 작업을 처음부터 자동 재실행하거나 SSH 호스트 키·로그인 확인을 우회하지 않습니다. 화면 조작 서버는 접속 PC의 화면만 다루며 서버 화면을 조작하지 않습니다. 실행 환경 유지보수와 재시작은 대상 서버에서 별도로 수행합니다.
 
 ### 다시 설치할 때
 
@@ -119,7 +119,7 @@ Strata 모델 한도와 Claude의 `CLAUDE_CODE_MAX_CONTEXT_TOKENS`, `CLAUDE_CODE
 
 - `~/.claude/settings.json`: CLI의 10100 연결, Strata 기본·보조 모델, 한국어, 추론 선택, 실제 서버 창에 맞춘 문맥·출력 한도, 네이티브 압축, 기존 한국어·엔진·데스크톱 지침 훅. Desktop은 연결 주소·모델·일부 timeout을 자체 설정으로 주입하므로 같은 env 값이라고 가정하지 않습니다.
 - `~/.claude/CLAUDE.md`, `~/.claude/guidance/`: 기존 정본에서 생성한 전문 개발·유지보수 지침. 엔진 상세 지침은 관련 프로젝트에만 추가합니다.
-- `~/.claude/strata-mcp.json`: Claude 전용 CUA·REA 및 선택적 Strata 유지보수 MCP 정본. `~/.claude.json`의 `agent-tools`는 이 파일을 읽습니다.
+- `~/.claude/strata-mcp.json`: Claude 전용 REA 및 선택적 Strata 유지보수 MCP 정본과 도구 서버 목록. `~/.claude.json`의 `agent-tools`는 이 파일을 읽습니다.
 - `~/.claude.json`의 `mcpServers`: 사용자 범위의 지연 `agent-tools` 연결. 선택적 `strata-maintenance`는 같은 파일의 `projects[저장소 경로].mcpServers`에만 등록합니다. Desktop 로컬 Code와 CLI에서 별도의 `--mcp-config` 없이 로드합니다. 다른 사용자 MCP와 세션 정보는 보존합니다.
 - `~/.claude/strata-opencodex.json`: 이 연결을 사용한다는 표식과 관리 파일 해시. 기존 별도 프로필 `~/.config/strata/claude-code`와 그 대화는 보존합니다.
 

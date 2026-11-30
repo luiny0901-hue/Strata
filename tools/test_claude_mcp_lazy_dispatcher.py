@@ -107,9 +107,9 @@ class LazyMcpDispatcherTests(unittest.TestCase):
         root = Path(self.temp.name)
         child = root / "child.py"
         child.write_text(CHILD, encoding="utf-8")
-        self.cua = lazy.ChildServer("cua-driver", [sys.executable, str(child), "cua-driver"])
+        self.gui = lazy.ChildServer("gui", [sys.executable, str(child), "gui"])
         self.rea = lazy.ChildServer("rea", [sys.executable, str(child), "rea"])
-        self.dispatcher = lazy.Dispatcher({"cua-driver": self.cua, "rea": self.rea})
+        self.dispatcher = lazy.Dispatcher({"gui": self.gui, "rea": self.rea})
         self.addCleanup(self.dispatcher.close)
 
     def call(self, name, arguments, rid=1):
@@ -120,22 +120,23 @@ class LazyMcpDispatcherTests(unittest.TestCase):
         config_path = Path(self.temp.name)/"strata-mcp.json"
         child = Path(self.temp.name)/"child.py"
         config_path.write_text(json.dumps({"mcpServers": {
-            "cua-driver": {"type":"stdio","command":sys.executable,"args":[str(child),"cua-driver"],
-                           "env":{"CUA_FIXTURE":"kept"}},
-            "rea": {"type":"stdio","command":sys.executable,"args":[str(child),"rea"]},
-            "strata-maintenance": {"type":"stdio","command":"python","args":["maintenance.py"]}}}),
+            "rea": {"type":"stdio","command":sys.executable,"args":[str(child),"rea"],
+                   "env":{"REA_FIXTURE":"kept"}},
+            "strata-maintenance": {"type":"stdio","command":"python","args":["maintenance.py"]}},
+            "toolsetServers": {
+            "gui": {"type":"stdio","command":sys.executable,"args":[str(child),"gui"],"summary":"fixture"}}}),
             encoding="utf-8")
         servers = lazy.configured_servers(config_path)
-        self.assertEqual(set(servers), {"cua-driver", "rea"})
-        self.assertEqual(servers["cua-driver"].command, [sys.executable, str(child), "cua-driver"])
-        self.assertEqual(servers["cua-driver"].env, {"CUA_FIXTURE":"kept"})
+        self.assertEqual(set(servers), {"rea", "gui"})
+        self.assertEqual(servers["rea"].command, [sys.executable, str(child), "rea"])
+        self.assertEqual(servers["rea"].env, {"REA_FIXTURE":"kept"})
 
     def test_parent_catalog_is_small_and_does_not_start_children(self):
         response = self.dispatcher.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}})
         tools = response["result"]["tools"]
         self.assertEqual([tool["name"] for tool in tools], ["search_tools", "call_tool"])
         self.assertLess(len(json.dumps(tools)), 4000)
-        self.assertIsNone(self.cua.process)
+        self.assertIsNone(self.gui.process)
         self.assertIsNone(self.rea.process)
 
     def test_exa_search_tool_is_hidden_without_a_key(self):
@@ -161,7 +162,7 @@ class LazyMcpDispatcherTests(unittest.TestCase):
         self.assertIn('결과 수는 count', description)
 
     def test_exa_search_tool_is_opt_in_and_returns_results(self):
-        dispatcher = lazy.Dispatcher({"cua-driver": self.cua, "rea": self.rea}, exa_api_key="test-key")
+        dispatcher = lazy.Dispatcher({"gui": self.gui, "rea": self.rea}, exa_api_key="test-key")
         self.addCleanup(dispatcher.close)
         tools = dispatcher.handle({"jsonrpc": "2.0", "id": 3, "method": "tools/list", "params": {}})["result"]["tools"]
         self.assertEqual([tool["name"] for tool in tools], ["search_tools", "call_tool", "web_search"])
@@ -185,7 +186,7 @@ class LazyMcpDispatcherTests(unittest.TestCase):
         )
 
     def test_exa_search_rejects_unknown_arguments(self):
-        dispatcher = lazy.Dispatcher({"cua-driver": self.cua}, exa_api_key="test-key")
+        dispatcher = lazy.Dispatcher({"gui": self.gui}, exa_api_key="test-key")
         self.addCleanup(dispatcher.close)
         response = dispatcher.handle({"jsonrpc": "2.0", "id": 5, "method": "tools/call",
             "params": {"name": "web_search", "arguments": {"query": "official Python", "api_key": "leak"}}})
@@ -201,7 +202,7 @@ class LazyMcpDispatcherTests(unittest.TestCase):
         self.assertIn('max_results', text)
         self.assertIn('직접 호출', text)
         self.assertNotIn('private-query-marker', json.dumps(response))
-        self.assertIsNone(self.cua.process)
+        self.assertIsNone(self.gui.process)
         self.assertIsNone(self.rea.process)
 
     def test_wrong_dispatch_path_points_to_direct_web_search_without_starting_children(self):
@@ -215,25 +216,25 @@ class LazyMcpDispatcherTests(unittest.TestCase):
                 self.assertIn('web_search', text)
                 self.assertIn('직접 호출', text)
                 self.assertNotIn('private-query-marker', json.dumps(response))
-        self.assertIsNone(self.cua.process)
+        self.assertIsNone(self.gui.process)
         self.assertIsNone(self.rea.process)
 
     def test_search_starts_only_selected_server_and_returns_input_schema(self):
-        response = self.call("search_tools", {"server": "cua-driver", "query": "window", "limit": 1})
+        response = self.call("search_tools", {"server": "gui", "query": "window", "limit": 1})
         payload = json.loads(response["result"]["content"][0]["text"])
-        self.assertEqual(payload["server"], "cua-driver")
-        self.assertEqual(payload["tools"][0]["name"], "cua-driver_list_windows")
+        self.assertEqual(payload["server"], "gui")
+        self.assertEqual(payload["tools"][0]["name"], "gui_list_windows")
         self.assertEqual(payload["tools"][0]["inputSchema"]["type"], "object")
-        self.assertIsNotNone(self.cua.process)
+        self.assertIsNotNone(self.gui.process)
         self.assertIsNone(self.rea.process)
-        process = self.cua.process
-        self.call("search_tools", {"server": "cua-driver", "query": "click"})
-        self.assertIs(self.cua.process, process)
+        process = self.gui.process
+        self.call("search_tools", {"server": "gui", "query": "click"})
+        self.assertIs(self.gui.process, process)
 
     def test_korean_query_finds_english_catalog_entries(self):
-        response = self.call("search_tools", {"server": "cua-driver", "query": "창 목록", "limit": 1})
+        response = self.call("search_tools", {"server": "gui", "query": "창 목록", "limit": 1})
         payload = json.loads(response["result"]["content"][0]["text"])
-        self.assertEqual(payload["tools"][0]["name"], "cua-driver_list_windows")
+        self.assertEqual(payload["tools"][0]["name"], "gui_list_windows")
 
     def test_tool_must_be_discovered_and_child_result_is_forwarded_unchanged(self):
         denied = self.call("call_tool", {"server": "rea", "name": "rea_list_windows", "arguments": {}})
@@ -249,10 +250,10 @@ class LazyMcpDispatcherTests(unittest.TestCase):
     def test_search_refuses_empty_or_unconfigured_server(self):
         invalid = self.call("search_tools", {"server": "strata-maintenance", "query": "status"})
         self.assertTrue(invalid["result"]["isError"])
-        self.assertIsNone(self.cua.process)
+        self.assertIsNone(self.gui.process)
         self.assertIsNone(self.rea.process)
         with self.assertRaises(lazy.DispatcherError):
-            lazy.search_catalog(self.cua, " ")
+            lazy.search_catalog(self.gui, " ")
 
     def test_exited_startup_child_retries_when_no_call_was_issued(self):
         root = Path(self.temp.name)
@@ -291,8 +292,8 @@ class LazyMcpDispatcherTests(unittest.TestCase):
 
     def test_non_discovered_tool_call_does_not_launch_server(self):
         with self.assertRaisesRegex(lazy.DispatcherError, "search_tools"):
-            self.cua.call("cua-driver_click", {})
-        self.assertIsNone(self.cua.process)
+            self.gui.call("gui_click", {})
+        self.assertIsNone(self.gui.process)
 
     def test_cancel_is_forwarded_and_uncertain_child_is_quarantined(self):
         root = Path(self.temp.name)
@@ -367,7 +368,7 @@ class LazyMcpDispatcherTests(unittest.TestCase):
 
 
 class ToolsetDispatcherTests(unittest.TestCase):
-    """Configured toolsetServers join the same search_tools/call_tool surface as CUA/REA."""
+    """Configured toolsetServers join the same search_tools/call_tool surface as REA."""
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -378,7 +379,7 @@ class ToolsetDispatcherTests(unittest.TestCase):
         config_path = Path(self.temp.name) / "strata-mcp.json"
         config_path.write_text(json.dumps({
             "mcpServers": {
-                "cua-driver": {"type": "stdio", "command": sys.executable, "args": [str(child), "cua-driver"]},
+                "rea": {"type": "stdio", "command": sys.executable, "args": [str(child), "rea"]},
             },
             "toolsetServers": {
                 "context7": {"type": "stdio", "command": sys.executable, "args": [str(child), "context7"],
@@ -395,15 +396,15 @@ class ToolsetDispatcherTests(unittest.TestCase):
 
     def test_tools_list_advertises_toolset_in_server_enum_and_summary(self):
         tools = self.dispatcher.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}})["result"]["tools"]
-        self.assertEqual(tools[0]["inputSchema"]["properties"]["server"]["enum"], ["cua-driver", "context7"])
+        self.assertEqual(tools[0]["inputSchema"]["properties"]["server"]["enum"], ["rea", "context7"])
         self.assertIn("context7 — library docs", tools[0]["description"])
         self.assertLess(len(json.dumps(tools)), 4000)
 
-    def test_search_and_call_route_to_toolset_child_without_touching_cua(self):
+    def test_search_and_call_route_to_toolset_child_without_touching_rea(self):
         response = self.call("search_tools", {"server": "context7", "query": "window", "limit": 1})
         payload = json.loads(response["result"]["content"][0]["text"])
         self.assertEqual(payload["tools"][0]["name"], "context7_list_windows")
-        self.assertIsNone(self.servers["cua-driver"].process)
+        self.assertIsNone(self.servers["rea"].process)
         called = self.call("call_tool", {"server": "context7", "name": "context7_list_windows", "arguments": {}})
         self.assertFalse(called["result"]["isError"])
 
@@ -418,7 +419,7 @@ class ToolsetDispatcherTests(unittest.TestCase):
     def test_invalid_toolset_configurations_are_rejected(self):
         from tools import claude_mcp_config
         cases = {
-            "collision with managed name": {"cua-driver": {"type": "stdio", "command": "x", "summary": "dup"}},
+            "collision with managed name": {"rea": {"type": "stdio", "command": "x", "summary": "dup"}},
             "missing summary": {"ok": {"type": "stdio", "command": "x"}},
             "not stdio": {"ok": {"type": "http", "command": "x", "summary": "s"}},
             "uppercase name": {"Context7": {"type": "stdio", "command": "x", "summary": "s"}},
