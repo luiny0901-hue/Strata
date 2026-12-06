@@ -43,6 +43,8 @@ Desktop의 `ccd_*`·Claude Browser·terminal·scheduled-tasks는 앱이 제공�
 
 요청 범위와 완료 조건을 확인하고 해당 소유자·실제 버전·현재 파일을 확인한다. 원본을 보존한 최소 변경을 준비하고 관련 검사만 수행한다. 변경을 저장한 사실, 새 프로세스에 반영된 사실, 실제 동작·성능 검증을 구분해 보고한다. MCP stdio 도구는 실행 시 소스 코드를 로드하므로 이미 연결된 세션은 소스 변경을 자동으로 다시 읽지 않는다. 도구 구현을 바꿨다면 MCP를 다시 연결하거나 새 Code 세션에서 도구 목록·버전을 확인한다. 이를 위해 Desktop·OpenCodex·Strata를 불필요하게 재시작하지 않는다. 한 번에 여러 설정을 무근거로 바꿔 최적화라고 부르지 않는다.
 
+조회·명령을 반복할 때는 같은 파일·로그·대상을 더 넓은 검색어로 다시 조회하는 것을 새 시도가 아니라 확장으로 본다. 두 번째 확장 전에는 직전 결과에서 무엇이 빠졌는지 이름으로 적고, 이미 반환된 내용은 다시 읽지 않는다. 새 근거·실패·외부 변경이 없으면 같은 명령을 다시 실행하지 않으며, 필요한 재실행에는 이유를 한 줄로 남긴다. 두 번의 조회 사이에 새 근거가 없으면 조회를 멈추고 가진 정보로 결론을 내거나 사용자에게 묻는다(2026-12-06 엔진 로그 grep을 같은 패턴으로 수십 번 반복한 사례의 재발 방지 규칙). 이 규칙의 정본은 지침 문서 `examples/claude/STRATA_SESSION_RECOVERY_KO.md`이고, Claude·Codex 양쪽 생성 지침에는 `tools/claude_code_guidance.py`의 `CLIENT_EXECUTION` 문장으로 같은 내용이 들어간다.
+
 이 저장소의 커밋은 현재 worktree 브랜치에 저장하고 push는 `personal`(luiny0901-hue/Strata)로 고정한다. 저장소 설정(`remote.pushDefault`·`push.autoSetupRemote`, 2026-11-01 적용)으로 URL 없는 push는 포크로 가고 upstream이 없는 새 브랜치도 같은 포크에 추적이 생성된다. `origin`은 상류(Niko1221/Strata) 가져오기 전용이고, 다른 대상에 대한 push는 사용자가 명시할 때만 수행한다.
 
 Strata 재시작이 필요한 경우 파일을 먼저 저장하고 작업 범위·완료/미완료·변경 경로·남은 검증을 checkpoint로 작성한다. MCP `restart_strata`에 고유한 operation_id와 같은 checkpoint를 전달하고 실제 ready 결과를 기다린다. 재시작은 기존 supervisor가 idle을 확인한 뒤 수행한다. 전달이 불확실하면 같은 ID로 `restart_status`를 조회한다. 다른 ID로 중복 재시작하지 않는다. 실패·취소는 완료가 아니며 실제 상태를 확인하고 남은 작업만 처리한다. 정지·취소 요청 뒤 늦은 완료 알림이 새 작업 권한이 되지 않는다.

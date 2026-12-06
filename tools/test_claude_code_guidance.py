@@ -15,6 +15,8 @@ class ProfessionalGuidanceTests(unittest.TestCase):
         self.project = Path(self.temp.name)/'project'
         self.project.mkdir()
         (self.project/'.git').mkdir()
+        self.addCleanup(setattr, policy, 'LANGUAGE_ABLATION_FLAG', policy.LANGUAGE_ABLATION_FLAG)
+        policy.LANGUAGE_ABLATION_FLAG = self.project/'language-guidance-off-absent'
 
     def ordered_project_scan(self, names):
         """Preserve directory order without relying on filesystem enumeration order."""
@@ -62,6 +64,18 @@ class ProfessionalGuidanceTests(unittest.TestCase):
 
     def test_execution_evidence_is_shared_with_codex_without_desktop_only_tools(self):
         from tools.strata_client_settings import _codex_guide
+        # Anti-loop contract (observed 2026-12-06: log grep widened dozens of times with no new evidence):
+        # widening a search over the same target is an extension, not a new attempt, and a repeat with no
+        # new evidence is refused. It lives once in the shared CLIENT_EXECUTION (both clients) and once
+        # in the recovery source's `현재 상태·변경·검증`, which only the Claude guide also carries.
+        self.assertEqual(policy.CLIENT_EXECUTION.count('같은 파일·로그·대상을 더 넓은 검색어로 다시 조회'), 1)
+        self.assertEqual(policy.guidance().count('- 조회는 한 단계씩 넓힌다. 같은 파일·로그·대상을 더 넓은 검색어로 다시 조회'), 2)
+        self.assertEqual(_codex_guide().count('- 조회는 한 단계씩 넓힌다. 같은 파일·로그·대상을 더 넓은 검색어로 다시 조회'), 1)
+        for guide in (policy.guidance(), _codex_guide()):
+            self.assertIn('직전 결과에서 무엇이 빠졌는지 먼저 이름으로 적는다', guide)
+            self.assertIn('이미 반환된 내용은 다시 읽지 않고', guide)
+            self.assertIn('새 근거·실패·외부 변경이 없으면 같은 명령을 다시 실행하지 않으며', guide)
+            self.assertIn('조회를 멈추고 가진 정보로 결론을 내거나 사용자에게 묻는다', guide)
         for guide in (policy.guidance(), _codex_guide()):
             self.assertEqual(guide.count(policy.CLIENT_EXECUTION), 1)
             self.assertIn('0개 실행·과거 로그·다른 빌드의 통과', guide)
@@ -496,6 +510,16 @@ class ProfessionalGuidanceTests(unittest.TestCase):
                        '작업 보고는 담백한 보고체로 쓰고',
                        '보고가 아니라 원고에만 쓴다'):
             self.assertIn(phrase, guide)
+
+    def test_language_ablation_flag_mutes_the_session_reminder(self):
+        event = {'hook_event_name':'SessionStart','source':'startup','cwd':str(self.project)}
+        self.assertIn('진행·완료 표시 문장은 기본 한국어다', policy.hook_context(event))
+        marker = self.project/'language-guidance-off'
+        marker.touch()
+        policy.LANGUAGE_ABLATION_FLAG = marker
+        context = policy.hook_context(event)
+        self.assertNotIn('진행·완료 표시 문장은 기본 한국어다', context)
+        self.assertNotIn('담백한 보고체', context)
 
 
 if __name__ == '__main__':
