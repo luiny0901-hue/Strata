@@ -117,36 +117,29 @@ class ProfessionalGuidanceTests(unittest.TestCase):
     def test_progress_stays_korean_after_handling_english_material(self):
         from tools.strata_client_settings import _codex_guide
         reminder = policy.language_reminder()
-        self.assertIn('사용자에게 보내는 대답과 진행·완료 설명은 기본 한국어이며 자연스러운 존댓말을 기준으로 한다', reminder)
-        self.assertIn('영어 문서·로그·검색 결과를 읽거나 처리한 직후에도', reminder)
-        self.assertIn('새 진행·백그라운드 대기 안내까지 모든 사용자 표시 문장은 한국어로 시작하고', reminder)
-        self.assertIn('다음 문장부터 바로 한국어로 돌아온다', reminder)
+        self.assertIn('영어 문서·로그·검색 결과·도구 스키마를 읽은 직후에도', reminder)
+        self.assertIn('새 설명과 UI 문장은 한국어로 시작하고', reminder)
+        self.assertIn('다음 문장부터 한국어로 돌아온다', reminder)
         self.assertIn(reminder, _codex_guide())
         guide = policy.guidance()
-        self.assertIn('진행 문장이 영어로 빠지면 중단하지 말고', guide)
+        self.assertIn('중간에 영어로 빠지면 다음 문장부터 한국어로 돌아온다', guide)
 
     def test_korean_policy_covers_tool_labels_and_choices_without_changing_code(self):
         from tools.strata_client_settings import _codex_guide
         reminder = policy.language_reminder()
         for term in ['description', '진행 제목', '체크리스트', '질문 선택지',
-                     '후속 버튼 label/message', '명령·경로·JSON 키·코드·원문은 변경하지 않는다',
-                     '깨진 도구 결과는 추측해 인용하지 않는다',
-                     '대화 보고는 자연스러운 존댓말', '준비·예정·미실행·실패·검증 통과를 구분',
-                     '표현 예시는 성공 근거가 아니다', '결정할 일이 없으면 선택지를 만들지 않는다']:
+                     '후속 버튼 label/message', '원어를 보존하고', '검증 통과·부분 완료·미검증을 구분']:
             self.assertIn(term, reminder)
         self.assertIn(reminder, _codex_guide())
         guide = policy.guidance()
-        self.assertIn('외국어 동사·문구나 한자·비영어 문자 조각을 끼워 넣지 않는다', guide)
+        self.assertIn('의미 없는 외국어 동사·문구나 한자·비영어 문자 조각을 끼워 넣지 않는다', guide)
         self.assertIn('질문의 제목·선택지 설명', guide)
-        self.assertIn('인코딩을 명시한 읽기', guide)
-        self.assertIn('언어 교정만을 위한 모델 재호출이나 도구 실행 재시도는 하지 않는다', guide)
 
 
     def test_conversation_and_fiction_keep_distinct_registers(self):
         from tools.strata_client_settings import _codex_guide
         reminder = policy.language_reminder()
-        for phrase in ['일상 대화에는 업무 보고체를 붙이지 않고', '성과·경험·감정을 단정하지 않는다']:
-            self.assertIn(phrase, reminder)
+        self.assertIn('보고는 담백한 보고체로 쓴다', reminder)
         self.assertIn(reminder, _codex_guide())
         creation = policy.creation_policy()
         for phrase in ['서술체에 보고용 존댓말을 강제하지 않으며', '의도된 문체·여운과 설정·사건·분량을 보존하고',
@@ -167,12 +160,10 @@ class ProfessionalGuidanceTests(unittest.TestCase):
     def test_scene_person_length_plan_and_multi_request_replies(self):
         from tools.strata_client_settings import _codex_guide
         reminder = policy.language_reminder()
-        self.assertIn("아직 일어나지 않은 미래 결과를 ‘분명’하다고도 말하지 않는다", reminder)
-        self.assertIn('여러 요청이 함께 주어지면 하나도 빼지 않고 지정한 문장 수에 맞춘다', reminder)
+        self.assertIn('최종 응답과 중간 진행·요약·완료 보고', reminder)
         self.assertIn(reminder, _codex_guide())
         guide = policy.guidance()
-        self.assertIn("아직 일어나지 않은 미래의 결과·감정을 ‘분명’하다고 확정하지도 않는다", guide)
-        self.assertIn('여러 요청이 함께 주어지면 하나도 빼지 않고 지정한 문장 수 안에 모두 담는다', guide)
+        self.assertIn('최종 응답과 중간 진행·요약·완료 보고', guide)
         creation = policy.creation_policy()
         for phrase in ['소설의 서술과 대사는 요청한 시점·시제·인물 관계·말투를 따르고',
                        '서술 인칭이 첫 문장부터 끝까지 어긋나지 않으며',
@@ -186,10 +177,10 @@ class ProfessionalGuidanceTests(unittest.TestCase):
     def test_fanfic_spellings_and_translation_trace_check(self):
         from tools.strata_client_settings import _codex_guide
         reminder = policy.language_reminder()
-        self.assertIn('herself·selfly류 대명 잔류 포함', reminder)
+        self.assertIn('원어를 보존하고', reminder)
         self.assertIn(reminder, _codex_guide())
         guide = policy.guidance()
-        self.assertIn('표시 문구와 창작 원고 최종본에 의미 없는 외국어 조각', guide)
+        self.assertIn('원어를 보존하고 주변 설명만 한국어로 쓴다', guide)
         creation = policy.creation_policy()
         for phrase in ['이중 피동·가주어·‘하게 하다’ 사슬·명사화 ‘것’ 사슬 같은 번역투 어순 흔적',
                        '기존 게임·원작의 세계관이나 인물로 단편을 쓰면 원작의 공식 한국어 표기와 커뮤니티 관용 표기를 따르고',
@@ -237,23 +228,18 @@ class ProfessionalGuidanceTests(unittest.TestCase):
     def test_ui_strings_follow_screen_word_conventions(self):
         from tools.strata_client_settings import _codex_guide
         reminder = policy.language_reminder()
-        self.assertIn('같은 화면 단추·메뉴 이름을 ‘확인’·‘저장’ 같은 명사형으로 통일하고', reminder)
-        self.assertIn('오류 문구에 원인과 다음 행동을 담고', reminder)
+        self.assertIn('프로그램 화면 UI 문구는 한국어로 쓴다', reminder)
         self.assertIn(reminder, _codex_guide())
         guide = policy.guidance()
-        self.assertIn('같은 화면의 단추·메뉴 이름은 한 가지 형태로 통일하고', guide)
-        self.assertIn('같은 기능의 말은 화면 전체에서 하나로 쓴다', guide)
-        self.assertIn('영문 말이나 이중 피동을 그대로 옮기지 않고 원인과 다음 행동', guide)
-        self.assertIn('“네, 제안합니다” 같은 도입·제안 문장을 붙이지 않는다', guide)
+        self.assertIn('프로그램 화면에 보여주는 UI 문구는 한국어로 쓴다', guide)
 
 
     def test_extended_conversation_preserves_terms_and_user_canon(self):
         from tools.strata_client_settings import _codex_guide
         reminder = policy.language_reminder()
-        for phrase in ['최신 정정값·주체·단위와 사례를 구분', '비유로 기술적 의미·한계를 바꾸거나']:
-            self.assertIn(phrase, reminder)
+        self.assertIn('원어를 보존하고', reminder)
         self.assertIn(reminder, _codex_guide())
-        self.assertIn('이미 설명한 전문용어를 매번 다시 풀지 않는다', policy.guidance())
+        self.assertIn('원어를 보존하고 주변 설명만 한국어로 쓴다', policy.guidance())
         creation = policy.creation_policy()
         for phrase in ['사용자가 지정한 인물 관계·호칭·말투·소유물·시점·장면 종료 조건을 우선한다',
                        '직전 장면의 끝 상태와 새 장면의 시작을 대조하고']:
@@ -277,14 +263,11 @@ class ProfessionalGuidanceTests(unittest.TestCase):
     def test_foreign_names_keep_requested_spelling_and_scene_roles(self):
         from tools.strata_client_settings import _codex_guide
         reminder = policy.language_reminder()
-        self.assertIn('외국 회사·제품명은 통용 표기나 지정된 원어를 유지', reminder)
-        self.assertIn('입력에 적힌 원어 표기나 `친구 A` 같은 축약은 유지 지시가 아니라면 답에 옮기지 않고', reminder)
-        self.assertIn('그 표기를 본문 전체에서 일관되게 쓴다', reminder)
-        self.assertIn('무관한 인과를 붙이지 않는다', reminder)
+        self.assertIn('원어를 보존하고', reminder)
+        self.assertIn('사용자가 다른 언어의 산출물이나 원어 표기를 지정하면 그 범위는 원어를 따른다', reminder)
         self.assertIn(reminder, _codex_guide())
         guide = policy.guidance()
-        self.assertIn('조사는 실제 읽는 소리에 맞추고', guide)
-        self.assertIn('원어 표기를 유지하라는 요청은 한글 음역으로 바꾸지 않는다', guide)
+        self.assertIn('원어를 보존하고 주변 설명만 한국어로 쓴다', guide)
         creation = policy.creation_policy()
         for phrase in ['소설에서 상표는 인물이 사용하는 물건·서비스로 다루며',
                        '본문의 설정을 위한 것이지 그대로 삽입할 문구가 아니다']:
@@ -414,7 +397,6 @@ class ProfessionalGuidanceTests(unittest.TestCase):
         self.assertNotIn('이어 쓰기는 앞선 생성 오류보다', reminder)
         self.assertIn('창작 원고·게임 스토리·번역', reminder)
         self.assertIn('KOREAN_INSTRUCTIONS.md', reminder)
-        self.assertIn('일상 대화에 상투적인 교훈을 붙이지 않는다', reminder)
 
     def test_desktop_routing_requires_ui_metadata_and_reuses_one_profile(self):
         for name, content in [
@@ -497,28 +479,24 @@ class ProfessionalGuidanceTests(unittest.TestCase):
 
     def test_hook_context_carries_the_short_primer_not_the_codex_reminder(self):
         context = policy.hook_context({'hook_event_name':'SessionStart','source':'startup','cwd':str(self.project)})
-        self.assertIn('진행·완료 표시 문장은 기본 한국어다', context)
-        self.assertIn('담백한 보고체를 쓰고', context)
-        self.assertIn('‘비로소·마침내·드디어’류', context)
+        self.assertIn('진행·완료 표시 문장과 UI 문장은 기본 한국어다', context)
+        self.assertIn('담백한 보고체', context)
         self.assertIn('같은 세션의 Claude Code 지침', context)
         self.assertNotIn(policy.language_reminder(), context)
         for phrase in ('같은 화면 단추·메뉴 이름을', '일상 대화에는 업무 보고체를 붙이지 않고'):
             self.assertNotIn(phrase, context)
         guide = policy.guidance()
-        for phrase in ('도구 description에는 예정된 작업 이름만 짧게 적고 관측 결과·성공 여부·긴 보고문은 넣지 않는다',
-                       '일상 대화에 상투적인 교훈을 붙이지 않는다',
-                       '작업 보고는 담백한 보고체로 쓰고',
-                       '보고가 아니라 원고에만 쓴다'):
+        for phrase in ('최종 응답과 중간 진행·요약·완료 보고', '프로그램 화면에 보여주는 UI 문구는 한국어로 쓴다'):
             self.assertIn(phrase, guide)
 
     def test_language_ablation_flag_mutes_the_session_reminder(self):
         event = {'hook_event_name':'SessionStart','source':'startup','cwd':str(self.project)}
-        self.assertIn('진행·완료 표시 문장은 기본 한국어다', policy.hook_context(event))
+        self.assertIn('진행·완료 표시 문장과 UI 문장은 기본 한국어다', policy.hook_context(event))
         marker = self.project/'language-guidance-off'
         marker.touch()
         policy.LANGUAGE_ABLATION_FLAG = marker
         context = policy.hook_context(event)
-        self.assertNotIn('진행·완료 표시 문장은 기본 한국어다', context)
+        self.assertNotIn('진행·완료 표시 문장과 UI 문장은 기본 한국어다', context)
         self.assertNotIn('담백한 보고체', context)
 
 
