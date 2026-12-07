@@ -76,6 +76,15 @@ class ProfessionalGuidanceTests(unittest.TestCase):
             self.assertIn('이미 반환된 내용은 다시 읽지 않고', guide)
             self.assertIn('새 근거·실패·외부 변경이 없으면 같은 명령을 다시 실행하지 않으며', guide)
             self.assertIn('조회를 멈추고 가진 정보로 결론을 내거나 사용자에게 묻는다', guide)
+        # Completion-declaration contract (observed 2026-12-07 on Qwen4: sessions wrote "완료" text and then
+        # kept emitting tool calls, and repeated the completion claim). The declaration is the turn's last
+        # text; work continuing means progress wording, and the final report is written once at the very end.
+        self.assertEqual(policy.CLIENT_EXECUTION.count('완료 선언은 턴의 마지막 텍스트'), 1)
+        for guide in (policy.guidance(), _codex_guide()):
+            self.assertIn('완료 선언은 턴의 마지막 텍스트', guide)
+            self.assertIn("'완료'를 쓴 뒤에 도구 호출을 내보내지 않고", guide)
+            self.assertIn('완료 선언을 반복하지 않는다', guide)
+            self.assertIn('완료 선언 대신 진행 중 문구를 쓰고', guide)
         for guide in (policy.guidance(), _codex_guide()):
             self.assertEqual(guide.count(policy.CLIENT_EXECUTION), 1)
             self.assertIn('0개 실행·과거 로그·다른 빌드의 통과', guide)
