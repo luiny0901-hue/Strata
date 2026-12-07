@@ -20,11 +20,11 @@ except ImportError:  # Do not break the existing Python 3.10 Claude-only doctor.
 
 if __package__:
     from . import claude_opencodex_client as shared
-    from .claude_code_guidance import language_reminder, validation_policy, scope_policy, coding_policy, progress_policy, evidence_policy, GUI_INPUT_POLICY, CLIENT_EXECUTION, SHARED_PLANNING
+    from .claude_code_guidance import validation_policy, scope_policy, coding_policy, progress_policy, evidence_policy, GUI_INPUT_POLICY, CLIENT_EXECUTION, SHARED_PLANNING
     from .strata_anthropic_effort import EFFORT_LEVELS
 else:
     import claude_opencodex_client as shared
-    from claude_code_guidance import language_reminder, validation_policy, scope_policy, coding_policy, progress_policy, evidence_policy, GUI_INPUT_POLICY, CLIENT_EXECUTION, SHARED_PLANNING
+    from claude_code_guidance import validation_policy, scope_policy, coding_policy, progress_policy, evidence_policy, GUI_INPUT_POLICY, CLIENT_EXECUTION, SHARED_PLANNING
     from strata_anthropic_effort import EFFORT_LEVELS
 
 MODEL_FIELDS = ('modelContextWindows', 'modelMaxOutputTokens',
@@ -429,10 +429,10 @@ def _merge_block(text, block, start, end, *, prior_hash=None):
 
 def _codex_guide():
     root = shared.ROOT
-    return (GUIDE_START+'\n'+language_reminder()+'\n\n'
+    return (GUIDE_START+'\n'
         '실제 실행·도구·압축·취소·완료는 현재 클라이언트가 소유한다. Claude 전용 훅·완료 도구를 호출한 척하지 않는다. '
         '프로젝트 AGENTS.md와 기존 코드·빌드 절차를 우선한다. 구현·설계·창작의 공통 기준이 현재 문맥에 없을 때만 '
-        f'`{(root/"examples/claude/KOREAN_INSTRUCTIONS.md").as_posix()}`의 공통 요청 해석·산출물 형태·품질·보고 기준을 처음 한 번 읽는다. '
+        f'`{(root/"examples/claude/KOREAN_INSTRUCTIONS.md").as_posix()}`의 공통 요청 해석·산출물 형태·품질·보고·창작 기준을 처음 한 번 읽는다. '
         '이미 제공되거나 읽은 지침은 재사용하고, 같은 대화의 작은 수정마다 다시 읽지 않는다. 지침 변경·새 요구·압축 후 불확실성이 있으면 관련 절만 확인한다. '
         '도구 이름·세션 기능은 해당 문서의 Claude 예시를 복제하지 않고 현재 제공된 도구를 사용한다. '
         '복잡한 개발·재설계·장기 유지보수에서만 '

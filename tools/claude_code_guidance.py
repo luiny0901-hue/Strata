@@ -15,8 +15,6 @@ DESKTOP_GUIDE = Path('examples/claude/professional/DESKTOP_AGENTS.md')
 MAX_PROJECT_DIRECTORY_ENTRIES = 16384
 MAX_PROJECT_METADATA_FILES = 128
 
-# 비교 시험용 임시 표시: 이 파일이 있으면 SessionStart 훅의 언어 재강조를 빼고 통과시킨다(삭제하면 복원).
-LANGUAGE_ABLATION_FLAG = Path.home()/'.claude'/'language-guidance-off'
 
 GUI_INPUT_POLICY = '조작 서버의 마우스·키보드 입력은 그 서버의 도구로 수행한다. 정확한 창을 식별하고 최신 스냅샷의 ref를 사용하며, stale ref 오류는 스냅샷을 다시 찍어 좁힌 뒤 처리하고 같은 입력을 재전송하지 않는다. 전송 성공만으로 동작 완료를 판단하지 않고 대상 상태 변화를 다시 읽어(get·is·새 스냅샷) 확인하고, 읽기 결과가 다르면 재시도하지 말고 결과부터 본다. 기본 경로는 헤드리스 semantic 조작(agent-desktop)으로 사용자 마우스·키보드를 움직이지 않고, 텍스트 입력은 set-value를 쓴다. 같은 PC에서 사용자가 함께 작업하므로 대상 창을 최전경으로 가져오거나 OS 포커스를 옮기는 호출(focus-window 등)은 하지 않는다 — 스냅샷·click·set-value는 포커스 없는 창에서도 동작하며, 사용자가 작업 중인 창을 뺏지 않는 것이 비방해의 핵심이다. GUI 조작 전후로 Windows 최전경 창(GetForegroundWindow)을 기록해 조작이 사용자 포커스를 옮겼는지 확인하고, 옮겼다면 그 사실과 원인을 보고한다. 큰 창의 스냅샷은 루트 지정이나 interactive_only로 크기를 제한하고, clear는 값이 개행으로 남아 ACTION_FAILED로 보고될 수 있으므로 get으로 실제 값을 확인한다. 화면을 보지 않고는 판단이나 조작이 어려우면 같은 서버의 screenshot으로 캡처한 뒤 계속한다. 실제 키 입력·더블클릭·드래그·좌표 클릭처럼 semantic으로 전달되지 않는 조작만 별도 등록된 --headed 서버(agent-desktop-headed)로 최후 수단 수행하며, 이 경로는 실제 커서를 움직여 사용자 입력을 일시 방해하므로 필요할 때 짧게 쓴다. 사용자 입력을 사용하는 2차 경로도 조작 서버를 통해서만 수행하며 다른 셸·전역 입력으로 우회하지 않는다. UAC·신뢰·권한 확인창·보안 데스크톱과 승인창은 자동 조작하지 않는다.'
 
@@ -112,7 +110,7 @@ def guidance(root=ROOT, profile=PROFILE, *, lazy_cua_rea=False):
     if '<!-- strata-authoring-policy:v1 -->' not in recovery:
         raise ValueError('코드 작성 지침의 정본 표식이 없습니다.')
     common = shared_sections(basic, {
-        '언어', '요청 해석과 범위', '구현 범위', '산출물 형태', '역할과 기술 선택', '품질',
+        '요청 해석과 범위', '구현 범위', '산출물 형태', '역할과 기술 선택', '품질',
         '게임 플랫폼', '근거·도구', '진행·최종 보고',
     })
     replacements = {
@@ -178,32 +176,6 @@ def managed_guidance(profile, root=ROOT, *, lazy_cua_rea=False):
     assets['guidance/fiction.md'] = MANAGED+'\n\n'+creation_policy(root)
     return assets
 
-
-def language_reminder(root=ROOT):
-    guide = (root/'examples/claude/KOREAN_INSTRUCTIONS.md').as_posix()
-    return ('최종 응답과 중간 진행·요약·완료 보고, 도구가 읽는 설명(`description`), 진행 제목·체크리스트, '
-            '질문 선택지, 완료 요약·후속 버튼 label/message, 프로그램 화면 UI 문구는 한국어로 쓴다. '
-            '진행 중·수정·검증 통과·부분 완료·미검증을 구분하고 보고는 담백한 보고체로 쓴다. '
-            '명령어·설정 키·프로토콜·정규식·원문 로그·오류 코드·테스트 기대값·API·코드 식별자·기술명은 원어를 보존하고 '
-            '주변 설명만 한국어로 쓴다. 기존 영문 문서·주석·식별자는 일괄 번역하지 않는다. '
-            '영어 문서·로그·검색 결과·도구 스키마를 읽은 직후에도 새 설명과 UI 문장은 한국어로 시작하고 '
-            '중간에 영어로 빠지면 다음 문장부터 한국어로 돌아온다. '
-            '사용자가 다른 언어의 산출물이나 원어 표기를 지정하면 그 범위는 원어를 따른다. '
-            f'소설·웹툰·게임 원고/스토리를 쓰거나 번역하는 작업에서는 {guide}의 `## {CREATION_SECTION}` 절을 먼저 읽고 쓴다. '
-            '일반 코딩·조사에서는 읽지 않는다. '
-            '이 알림은 작업 범위나 실행 허가를 추가하지 않는다.')
-
-def claude_hook_reminder():
-    """Claude sessions carry the full `## 언어` section in the managed CLAUDE.md, so the
-    SessionStart hook only re-primes the always-visible rules instead of restating them."""
-    return ('진행·완료 표시 문장과 UI 문장은 기본 한국어다. 보고는 담백한 보고체로 쓰고 '
-            '진행 중·수정·검증 통과·부분 완료·미검증을 구분한다. '
-            '명령어·설정 키·코드 식별자·원문 로그·기술명은 원어를 보존한다. '
-            '영문 문서·로그·검색 결과를 읽은 직후에도 한국어로 쓰고, '
-            '어긋나면 다음 문장부터 바로 돌아온다. '
-            '세부 언어·보고 기준은 같은 세션의 Claude Code 지침 `## 언어`와 `## 진행·최종 보고` 절을 정본으로 따르고, '
-            '보내기 전에 표시 문구에서 의미 없는 외국어 조각과 대체 문자를 고친다. '
-            '이 알림은 새 기준을 추가하지 않으며 작업 범위나 실행 허가를 바꾸지 않는다.')
 
 def validate_managed_guidance(profile, assets, previous):
     """Refuse to replace Claude guidance that the user edited after setup."""
@@ -289,7 +261,7 @@ def project_engine(project):
 
 
 def hook_context(event, root=ROOT):
-    context = '' if LANGUAGE_ABLATION_FLAG.exists() else claude_hook_reminder()
+    context = ''
     if event.get('hook_event_name') == 'SessionStart':
         session_id = event.get('session_id')
         if isinstance(session_id, str) and re.fullmatch(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', session_id):
